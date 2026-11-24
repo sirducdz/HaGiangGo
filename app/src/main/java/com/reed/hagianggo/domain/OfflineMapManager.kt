@@ -89,6 +89,20 @@ class OfflineMapManager(context: Context) {
                     .putInt("downloaded_tiles", 0)
                     .apply()
             }
+            // Dựng lại các mảnh bản đồ địa hình Offline sang phong cách tối Karst Expedition
+            if (!prefs.getBoolean("karst_dark_topo_v1", false)) {
+                try {
+                    val tileDir = File(context.filesDir, "osmdroid/tiles")
+                    if (tileDir.exists()) {
+                        tileDir.deleteRecursively()
+                    }
+                } catch (_: Exception) {}
+                prefs.edit()
+                    .putBoolean("karst_dark_topo_v1", true)
+                    .putBoolean("pack_complete", false)
+                    .putInt("downloaded_tiles", 0)
+                    .apply()
+            }
         }
 
         fun configureOsmDroid(context: Context) {
@@ -419,18 +433,18 @@ class OfflineMapManager(context: Context) {
         fun pxX(nx: Double): Float = (nx * worldScale - originX).toFloat()
         fun pxY(ny: Double): Float = (ny * worldScale - originY).toFloat()
 
-        // 1. Nền địa hình tự nhiên (Xanh kem vùng thung lũng -> Xanh đá vôi vùng cao nguyên Đồng Văn)
+        // 1. Nền địa hình tối Karst Expedition (Obsidian phía Bắc -> Slate thung lũng phía Nam)
         val normTileY = ty.toDouble() / (1 shl zoom).toDouble()
         val bgColor = if (normTileY < 0.4352) {
-            Color.rgb(239, 244, 236) // Cao nguyên đá phía Bắc
+            Color.rgb(13, 20, 26) // #0D141A Cao nguyên đá phía Bắc
         } else {
-            Color.rgb(245, 247, 242) // Thung lũng phía Nam
+            Color.rgb(17, 25, 33) // #111921 Thung lũng phía Nam
         }
         canvas.drawColor(bgColor)
 
         // Lưới tọa độ địa hình siêu mảnh
         val gridPaint = Paint().apply {
-            color = Color.rgb(229, 235, 226)
+            color = Color.rgb(24, 33, 42)
             strokeWidth = 1f
         }
         canvas.drawLine(0f, 0f, 256f, 0f, gridPaint)
@@ -440,7 +454,7 @@ class OfflineMapManager(context: Context) {
         val contourPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
             strokeWidth = if (zoom >= 13) 1.4f else 1.0f
-            color = Color.rgb(208, 219, 204)
+            color = Color.rgb(38, 49, 60)
         }
         val degScalePx = (worldScale / 360.0).toFloat()
         for (c in data.contours) {
@@ -470,7 +484,7 @@ class OfflineMapManager(context: Context) {
             strokeWidth = riverWidth
             strokeCap = Paint.Cap.ROUND
             strokeJoin = Paint.Join.ROUND
-            color = Color.rgb(125, 211, 252)
+            color = Color.rgb(0, 166, 223) // #00A6DF Deep River Cyan
         }
         for (river in data.rivers) {
             drawPolylineIfVisible(canvas, river, ::pxX, ::pxY, riverPaint)
@@ -488,14 +502,14 @@ class OfflineMapManager(context: Context) {
             strokeWidth = branchStroke + 2.2f
             strokeCap = Paint.Cap.ROUND
             strokeJoin = Paint.Join.ROUND
-            color = Color.rgb(203, 213, 225)
+            color = Color.rgb(31, 40, 49)
         }
         val branchFillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
             strokeWidth = branchStroke
             strokeCap = Paint.Cap.ROUND
             strokeJoin = Paint.Join.ROUND
-            color = Color.rgb(255, 255, 255)
+            color = Color.rgb(55, 68, 82)
         }
         for (branch in data.branches) {
             drawPolylineIfVisible(canvas, branch, ::pxX, ::pxY, branchCasePaint)
@@ -514,24 +528,24 @@ class OfflineMapManager(context: Context) {
             strokeWidth = mainStroke + 2.6f
             strokeCap = Paint.Cap.ROUND
             strokeJoin = Paint.Join.ROUND
-            color = Color.rgb(217, 119, 6) // Viền cam hổ phách chuẩn bản đồ giao thông
+            color = Color.rgb(124, 45, 18) // Viền đất nung đậm nổi bật trên nền tối
         }
         val mainFillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
             strokeWidth = mainStroke
             strokeCap = Paint.Cap.ROUND
             strokeJoin = Paint.Join.ROUND
-            color = Color.rgb(254, 240, 138) // Vàng kem Quốc lộ sắc nét, không trùng với đường nét đứt cam bên trên
+            color = Color.rgb(249, 115, 22) // #F97316 Campfire Amber lộ trình đèo
         }
         drawPolylineIfVisible(canvas, data.mainLoop, ::pxX, ::pxY, mainCasePaint)
         drawPolylineIfVisible(canvas, data.mainLoop, ::pxX, ::pxY, mainFillPaint)
 
-        // 6. Nhãn địa danh, Đỉnh đèo & Ký hiệu Quốc lộ (Có viền trắng chống chìm chữ)
+        // 6. Nhãn địa danh, Đỉnh đèo & Ký hiệu Quốc lộ (Có viền đá sâu #080F15 chống chìm chữ)
         val textHaloPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
             strokeWidth = 4.5f
             strokeJoin = Paint.Join.ROUND
-            color = Color.WHITE
+            color = Color.rgb(8, 15, 21)
             textAlign = Paint.Align.CENTER
         }
         val textFillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -555,15 +569,15 @@ class OfflineMapManager(context: Context) {
                 textFillPaint.textSize = txtSize
                 textFillPaint.typeface = typeface
                 textFillPaint.color = when {
-                    lbl.isPeak -> Color.rgb(4, 120, 87)
-                    lbl.text.startsWith("[") -> Color.rgb(180, 83, 9)
-                    lbl.isMajor -> Color.rgb(15, 23, 42)
-                    else -> Color.rgb(71, 85, 105)
+                    lbl.isPeak -> Color.rgb(150, 211, 183)
+                    lbl.text.startsWith("[") -> Color.rgb(255, 182, 144)
+                    lbl.isMajor -> Color.rgb(220, 227, 235)
+                    else -> Color.rgb(148, 163, 184)
                 }
 
                 if (lbl.isMajor) {
                     val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                        color = if (lbl.isPeak) Color.rgb(16, 185, 129) else Color.rgb(234, 88, 12)
+                        color = if (lbl.isPeak) Color.rgb(150, 211, 183) else Color.rgb(249, 115, 22)
                     }
                     canvas.drawCircle(lx, ly, 4.2f, textHaloPaint)
                     canvas.drawCircle(lx, ly, 4.2f, dotPaint)

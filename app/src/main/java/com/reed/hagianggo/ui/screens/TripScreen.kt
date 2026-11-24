@@ -7,6 +7,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -30,8 +31,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
@@ -47,6 +54,7 @@ import com.reed.hagianggo.ui.MainViewModel
 import com.reed.hagianggo.ui.components.*
 import com.reed.hagianggo.ui.theme.*
 import java.util.Locale
+import kotlin.math.roundToInt
 
 private enum class MapSheetDetent(val label: String) {
     PEEK("Bản đồ"),
@@ -68,12 +76,15 @@ fun TripScreen(
     val places by viewModel.places.collectAsState()
     val config by viewModel.tripConfig.collectAsState()
     val expenses by viewModel.expenses.collectAsState()
+    val activeZone by viewModel.activeZone.collectAsState()
     val currentLocation by viewModel.currentLocation.collectAsState()
     val locationTelemetry by viewModel.locationTelemetry.collectAsState()
     val isGpsEnabled by viewModel.isGpsEnabled.collectAsState()
     val isOutsideHaGiang by viewModel.isOutsideHaGiang.collectAsState()
     val liveRideState by viewModel.liveRideState.collectAsState()
+    val fuelState by viewModel.fuelState.collectAsState()
     val fuelAdvisory by viewModel.fuelAdvisory.collectAsState()
+    val liveClockMinutes by viewModel.liveClockMinutes.collectAsState()
     val offlineMapStatus by viewModel.offlineMapStatus.collectAsState()
     val preferredMapLayer by viewModel.preferredMapLayer.collectAsState()
     val activeNavigation by viewModel.activeNavigation.collectAsState()
@@ -153,7 +164,7 @@ fun TripScreen(
                 focusedZone = selectedZone,
                 focusedPlace = focusedPlace,
                 visibleMapHeightFraction = visibleMapFraction,
-                controlsTopPadding = 74.dp,
+                controlsTopPadding = if (sheetDetent != MapSheetDetent.EXPANDED) 94.dp else 74.dp,
                 cardBottomPadding = (animatedSheetHeight + 12.dp).coerceAtMost(maxHeight - 180.dp),
                 edgeToEdge = true,
                 trackPoints = liveRideState.recentPoints,
@@ -176,7 +187,7 @@ fun TripScreen(
                     .fillMaxSize()
                     .background(
                         Brush.verticalGradient(
-                            listOf(Color(0xFFEEF2F6), AppBackground)
+                            listOf(KarstLowest, AppBackground)
                         )
                     )
                     .padding(
@@ -204,6 +215,64 @@ fun TripScreen(
         }
 
         // =====================================================================
+        // 1B. THANH CẢNH BÁO SƯƠNG MÙ HẠ SƠN NỔI TRÊN BẢN ĐỒ (MẪU 5)
+        // =====================================================================
+        if (activeNavigation == null && sheetDetent != MapSheetDetent.EXPANDED) {
+            val sunsetMin = config.sunsetCutoffHour * 60 + config.sunsetCutoffMinute
+            val minsLeft = sunsetMin - liveClockMinutes
+            val sunsetClockStr = String.format(Locale.US, "%02d:%02d", config.sunsetCutoffHour, config.sunsetCutoffMinute)
+            val safeDurationText = if (minsLeft > 0) {
+                "Còn ${minsLeft / 60}h ${minsLeft % 60}p an toàn đèo"
+            } else {
+                "Đã qua mốc sương mù đèo"
+            }
+            Surface(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .statusBarsPadding()
+                    .padding(top = 52.dp, start = 16.dp, end = 14.dp)
+                    .fillMaxWidth()
+                    .shadow(8.dp, RoundedCornerShape(12.dp), ambientColor = SoftShadowColor, spotColor = SoftShadowColor)
+                    .springClickable { viewModel.openWeatherSheet() },
+                shape = RoundedCornerShape(12.dp),
+                color = SurfaceGlass,
+                border = BorderStroke(1.dp, if (minsLeft <= 45) AmberWarningBorder else BorderSubtle)
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Row(
+                        modifier = Modifier.weight(1f),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.WbTwilight,
+                            contentDescription = null,
+                            tint = if (minsLeft <= 0) RoseDestructiveText else ElectricOrange,
+                            modifier = Modifier.size(15.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = "Sương mù hạ sơn: $sunsetClockStr ($safeDurationText)",
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                            color = TextPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    Icon(
+                        imageVector = Icons.Default.ChevronRight,
+                        contentDescription = null,
+                        tint = TextMuted,
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+            }
+        }
+
+        // =====================================================================
         // 2. TẤM KÉO TRƯỢT 3 NẤC VẬT LÝ LÒ XO (ẩn khi đang Dẫn đường trong app)
         // =====================================================================
         if (activeNavigation == null) {
@@ -214,12 +283,12 @@ fun TripScreen(
                 .height(animatedSheetHeight)
                 .shadow(
                     elevation = 20.dp,
-                    shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp),
+                    shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
                     ambientColor = SoftShadowColor,
                     spotColor = SoftShadowColor
                 ),
-            shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp),
-            color = SurfaceWhite,
+            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+            color = KarstSheetLow,
             border = BorderStroke(1.dp, BorderSubtle)
         ) {
             Column(modifier = Modifier.fillMaxSize()) {
@@ -429,17 +498,499 @@ fun TripScreen(
 
                 HorizontalDivider(color = BorderSubtle.copy(alpha = 0.7f))
 
-                // Danh sách Địa điểm ngay tầm mắt (Cấu hình gọn trong nút Cài đặt)
+                // Danh sách Địa điểm & Buồng Lái Trực Tiếp (Mẫu 5 Karst Expedition HUD)
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(
-                        top = 10.dp,
+                        top = 12.dp,
                         bottom = navBarClearance + 20.dp,
                         start = 16.dp,
                         end = 16.dp
                     ),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
+                    item(key = "karst_live_cockpit_deck") {
+                        val currentSpeedKmh = if (liveRideState.isTracking && liveRideState.currentSpeedKmh > 0.3f) {
+                            liveRideState.currentSpeedKmh
+                        } else {
+                            locationTelemetry?.speedKmh ?: 0f
+                        }
+                        val currentAltMeters = if (liveRideState.isTracking && liveRideState.currentAltitude > 10) {
+                            liveRideState.currentAltitude.roundToInt()
+                        } else {
+                            activeZone?.elevationMeters ?: 120
+                        }
+                        val speedRatio = (currentSpeedKmh / 60f).coerceIn(0.06f, 1f)
+                        val isLowFuel = fuelAdvisory.isCriticalLow
+                        val nextSlopeText = when {
+                            activeNavigation != null && activeNavigation!!.elevationDeltaMeters >= 150 -> "+9%"
+                            activeNavigation != null && activeNavigation!!.elevationDeltaMeters <= -150 -> "-8%"
+                            (activeZone?.elevationMeters ?: 0) >= 1300 -> "+8%"
+                            else -> "+5%"
+                        }
+                        val sparklinePlaces = remember(displayedPlaces) { displayedPlaces.take(7) }
+
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            // 1. Tiêu đề buồng lái & trạng thái ghi cung
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Speed,
+                                        contentDescription = null,
+                                        tint = ElectricOrange,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Text(
+                                        text = "Đồng Hồ Lái Trực Tiếp",
+                                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                        color = TextPrimary
+                                    )
+                                }
+                                val (statusText, statusBg, statusColor) = when {
+                                    liveRideState.isTracking && !liveRideState.isPaused ->
+                                        Triple("REC Đang Ghi Cung", EmeraldGreenSoft, EmeraldGreenText)
+                                    liveRideState.isTracking && liveRideState.isPaused ->
+                                        Triple("Đang Tạm Dừng", AmberWarningSoft, AmberWarningText)
+                                    else ->
+                                        Triple("GPS Sẵn Sàng", SurfaceMuted, SkyTelemetry)
+                                }
+                                Box(
+                                    modifier = Modifier
+                                        .clip(CircleShape)
+                                        .background(statusBg)
+                                        .padding(horizontal = 9.dp, vertical = 3.dp)
+                                ) {
+                                    Text(
+                                        text = statusText,
+                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                        color = statusColor
+                                    )
+                                }
+                            }
+
+                            // 2. Lưới Bento 2 Cột: Tốc Độ Xe | Cao Độ + Độ Dốc & Tầm Xăng
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(IntrinsicSize.Min),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                // Cột trái: Tốc độ lớn
+                                ShadcnCard(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .fillMaxHeight(),
+                                    shape = RoundedCornerShape(14.dp),
+                                    backgroundColor = SurfaceWhite,
+                                    borderColor = BorderSubtle
+                                ) {
+                                    Column(
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .padding(12.dp),
+                                        verticalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Text(
+                                                text = "TỐC ĐỘ XE",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = TextSecondary
+                                            )
+                                            Box(
+                                                modifier = Modifier
+                                                    .clip(RoundedCornerShape(6.dp))
+                                                    .background(SurfaceHover)
+                                                    .padding(horizontal = 6.dp, vertical = 2.dp)
+                                            ) {
+                                                Text(
+                                                    text = "MAX 40",
+                                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+                                                    color = ElectricOrangeHover
+                                                )
+                                            }
+                                        }
+
+                                        Row(
+                                            verticalAlignment = Alignment.Bottom,
+                                            modifier = Modifier.padding(vertical = 4.dp)
+                                        ) {
+                                            Text(
+                                                text = "${currentSpeedKmh.roundToInt()}",
+                                                style = MetricHugeMobileStyle,
+                                                color = TextPrimary
+                                            )
+                                            Spacer(modifier = Modifier.width(4.dp))
+                                            Text(
+                                                text = "km/h",
+                                                style = MaterialTheme.typography.labelMedium,
+                                                color = TextSecondary,
+                                                modifier = Modifier.padding(bottom = 5.dp)
+                                            )
+                                        }
+
+                                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .height(7.dp)
+                                                    .clip(CircleShape)
+                                                    .background(SurfaceHover)
+                                            ) {
+                                                Box(
+                                                    modifier = Modifier
+                                                        .fillMaxWidth(speedRatio)
+                                                        .fillMaxHeight()
+                                                        .clip(CircleShape)
+                                                        .background(
+                                                            if (currentSpeedKmh > 45f) RoseDestructive else ElectricOrange
+                                                        )
+                                                )
+                                            }
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.SpaceBetween
+                                            ) {
+                                                Text(
+                                                    text = if (currentSpeedKmh > 40f) "Cua gắt giảm ga" else "Vào cua tay áo",
+                                                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 10.sp, fontWeight = FontWeight.SemiBold),
+                                                    color = ElectricOrange
+                                                )
+                                                Text(
+                                                    text = "Giới hạn đèo",
+                                                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 10.sp),
+                                                    color = TextMuted
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+
+                                // Cột phải: Altimeter + (Độ Dốc | Tầm Xăng)
+                                Column(
+                                    modifier = Modifier.weight(1f),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    ShadcnCard(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        shape = RoundedCornerShape(14.dp),
+                                        backgroundColor = SurfaceWhite,
+                                        borderColor = BorderSubtle
+                                    ) {
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(horizontal = 11.dp, vertical = 9.dp),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Column {
+                                                Text(
+                                                    text = "ĐỘ CAO ALTIMETER",
+                                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp),
+                                                    color = TextSecondary
+                                                )
+                                                Row(verticalAlignment = Alignment.Bottom) {
+                                                    Text(
+                                                        text = String.format(Locale.forLanguageTag("vi-VN"), "%,d", currentAltMeters),
+                                                        style = TelemetryTextStyle.copy(fontSize = 20.sp),
+                                                        color = SkyTelemetry
+                                                    )
+                                                    Spacer(modifier = Modifier.width(3.dp))
+                                                    Text(
+                                                        text = "m",
+                                                        style = MaterialTheme.typography.labelSmall,
+                                                        color = TextMuted,
+                                                        modifier = Modifier.padding(bottom = 2.dp)
+                                                    )
+                                                }
+                                            }
+                                            AppleIconSquircle(
+                                                icon = Icons.Default.Terrain,
+                                                tint = SkyTelemetry,
+                                                backgroundColor = SurfaceMuted,
+                                                size = 30.dp,
+                                                iconSize = 16.dp,
+                                                cornerRadius = 9.dp
+                                            )
+                                        }
+                                    }
+
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        ShadcnCard(
+                                            modifier = Modifier.weight(1f),
+                                            shape = RoundedCornerShape(12.dp),
+                                            backgroundColor = SurfaceWhite,
+                                            borderColor = BorderSubtle
+                                        ) {
+                                            Column(modifier = Modifier.padding(9.dp)) {
+                                                Text(
+                                                    text = "ĐỘ DỐC",
+                                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+                                                    color = TextMuted
+                                                )
+                                                Text(
+                                                    text = nextSlopeText,
+                                                    style = TelemetryTextStyle.copy(fontSize = 16.sp),
+                                                    color = EmeraldGreenText
+                                                )
+                                                Text(
+                                                    text = "Đèo uốn cua",
+                                                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 9.5.sp),
+                                                    color = TextSecondary,
+                                                    maxLines = 1
+                                                )
+                                            }
+                                        }
+
+                                        ShadcnCard(
+                                            modifier = Modifier.weight(1f),
+                                            shape = RoundedCornerShape(12.dp),
+                                            backgroundColor = if (isLowFuel) RoseDestructiveSoft else SurfaceWhite,
+                                            borderColor = if (isLowFuel) RoseDestructiveBorder else BorderSubtle,
+                                            onClick = { viewModel.markTankRefueled() }
+                                        ) {
+                                            Column(modifier = Modifier.padding(9.dp)) {
+                                                Text(
+                                                    text = "TẦM XĂNG",
+                                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+                                                    color = TextMuted
+                                                )
+                                                Row(verticalAlignment = Alignment.Bottom) {
+                                                    Text(
+                                                        text = "${fuelState.remainingKm.roundToInt()}",
+                                                        style = TelemetryTextStyle.copy(fontSize = 16.sp),
+                                                        color = ElectricOrangeHover
+                                                    )
+                                                    Spacer(modifier = Modifier.width(2.dp))
+                                                    Text(
+                                                        text = "km",
+                                                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 9.5.sp),
+                                                        color = TextMuted,
+                                                        modifier = Modifier.padding(bottom = 1.dp)
+                                                    )
+                                                }
+                                                Text(
+                                                    text = if (isLowFuel) "Cần đổ sớm" else "Đủ qua đèo",
+                                                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 9.5.sp, fontWeight = FontWeight.SemiBold),
+                                                    color = if (isLowFuel) RoseDestructiveText else EmeraldGreenText,
+                                                    maxLines = 1
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            // 3. Trắc Diện Độ Cao Đoạn Kế Tiếp (Mini Sparkline Canvas)
+                            val alts = remember(sparklinePlaces) {
+                                if (sparklinePlaces.size >= 3) {
+                                    sparklinePlaces.map { it.altitudeMeters.toFloat() }
+                                } else {
+                                    listOf(1050f, 1280f, 1480f, 1500f, 980f, 420f)
+                                }
+                            }
+                            val peakAlt = (alts.maxOrNull() ?: 1500f).roundToInt()
+                            val dashFx = remember { PathEffect.dashPathEffect(floatArrayOf(6f, 6f), 0f) }
+
+                            ShadcnCard(
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(14.dp),
+                                backgroundColor = SurfaceWhite,
+                                borderColor = BorderSubtle
+                            ) {
+                                Column(modifier = Modifier.padding(11.dp)) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Default.Landscape,
+                                                contentDescription = null,
+                                                tint = SkyTelemetry,
+                                                modifier = Modifier.size(15.dp)
+                                            )
+                                            Text(
+                                                text = "TRẮC DIỆN ĐỘ CAO ĐOẠN KẾ TIẾP",
+                                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                                color = TextPrimary
+                                            )
+                                        }
+                                        Text(
+                                            text = "Đỉnh ${peakAlt}m",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = ElectricOrangeHover
+                                        )
+                                    }
+
+                                    Spacer(modifier = Modifier.height(6.dp))
+
+                                    Canvas(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(48.dp)
+                                    ) {
+                                        val w = size.width
+                                        val h = size.height
+                                        val minA = (alts.minOrNull() ?: 200f) - 120f
+                                        val maxA = ((alts.maxOrNull() ?: 1500f) + 120f).coerceAtLeast(minA + 200f)
+                                        val pts = alts.mapIndexed { idx, alt ->
+                                            val x = if (alts.size > 1) w * idx / (alts.size - 1f) else w / 2f
+                                            val norm = ((alt - minA) / (maxA - minA)).coerceIn(0.08f, 0.92f)
+                                            val y = h * (1f - norm)
+                                            Offset(x, y)
+                                        }
+                                        val linePath = Path().apply {
+                                            moveTo(pts.first().x, pts.first().y)
+                                            for (i in 0 until pts.lastIndex) {
+                                                val p0 = pts[i]
+                                                val p1 = pts[i + 1]
+                                                val cx = (p0.x + p1.x) / 2f
+                                                cubicTo(cx, p0.y, cx, p1.y, p1.x, p1.y)
+                                            }
+                                        }
+                                        val fillPath = Path().apply {
+                                            addPath(linePath)
+                                            lineTo(pts.last().x, h)
+                                            lineTo(pts.first().x, h)
+                                            close()
+                                        }
+                                        drawPath(
+                                            path = fillPath,
+                                            brush = Brush.verticalGradient(
+                                                listOf(EmeraldGreenText.copy(alpha = 0.28f), Color.Transparent)
+                                            )
+                                        )
+                                        drawPath(
+                                            path = linePath,
+                                            color = EmeraldGreenText,
+                                            style = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+                                        )
+                                        val curIdx = (pts.size / 3).coerceIn(0, pts.lastIndex)
+                                        val peakIdx = alts.indices.maxByOrNull { alts[it] } ?: pts.lastIndex
+                                        drawLine(
+                                            color = SkyTelemetry.copy(alpha = 0.7f),
+                                            start = Offset(pts[curIdx].x, 0f),
+                                            end = Offset(pts[curIdx].x, h),
+                                            strokeWidth = 1.2.dp.toPx(),
+                                            pathEffect = dashFx
+                                        )
+                                        drawCircle(color = SkyTelemetry, radius = 4.dp.toPx(), center = pts[curIdx])
+                                        drawLine(
+                                            color = ElectricOrange.copy(alpha = 0.7f),
+                                            start = Offset(pts[peakIdx].x, 0f),
+                                            end = Offset(pts[peakIdx].x, h),
+                                            strokeWidth = 1.2.dp.toPx(),
+                                            pathEffect = dashFx
+                                        )
+                                        drawCircle(color = ElectricOrange, radius = 4.dp.toPx(), center = pts[peakIdx])
+                                    }
+
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        Text(
+                                            text = "Hiện tại: ${currentAltMeters}m",
+                                            style = MaterialTheme.typography.bodySmall.copy(fontSize = 10.sp, fontWeight = FontWeight.SemiBold),
+                                            color = SkyTelemetry
+                                        )
+                                        Text(
+                                            text = activeZone?.name ?: "Toàn tuyến Hà Giang Loop",
+                                            style = MaterialTheme.typography.bodySmall.copy(fontSize = 10.sp),
+                                            color = EmeraldGreenText
+                                        )
+                                        Text(
+                                            text = "Chạm thẻ để dẫn đường",
+                                            style = MaterialTheme.typography.bodySmall.copy(fontSize = 10.sp),
+                                            color = TextMuted
+                                        )
+                                    }
+                                }
+                            }
+
+                            // 4. Hàng nút điều khiển Buồng lái
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                ShadcnButton(
+                                    onClick = {
+                                        if (!liveRideState.isTracking) viewModel.startRide()
+                                        viewModel.openCockpit()
+                                    },
+                                    variant = ShadcnButtonVariant.Secondary,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(42.dp),
+                                    contentPadding = PaddingValues(horizontal = 10.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Fullscreen,
+                                        contentDescription = null,
+                                        tint = SkyTelemetry,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(5.dp))
+                                    Text("HUD Chuyên Dụng", fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                                }
+
+                                ShadcnButton(
+                                    onClick = {
+                                        when {
+                                            !liveRideState.isTracking -> viewModel.startRide()
+                                            liveRideState.isPaused -> viewModel.resumeRide()
+                                            else -> viewModel.pauseRide()
+                                        }
+                                    },
+                                    variant = ShadcnButtonVariant.Primary,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(42.dp),
+                                    contentPadding = PaddingValues(horizontal = 10.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = when {
+                                            !liveRideState.isTracking || liveRideState.isPaused -> Icons.Default.PlayArrow
+                                            else -> Icons.Default.PauseCircle
+                                        },
+                                        contentDescription = null,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(5.dp))
+                                    Text(
+                                        text = when {
+                                            !liveRideState.isTracking -> "Bắt Đầu Cung"
+                                            liveRideState.isPaused -> "Tiếp Tục Cung"
+                                            else -> "Tạm Dừng Cung"
+                                        },
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = 1
+                                    )
+                                }
+                            }
+                        }
+                    }
+
                     // Chỉ nhắc gọn khi chưa tải gói Bản đồ Offline
                     if (!offlineMapStatus.isReadyOffline) {
                         item(key = "offline_pack_strip") {
@@ -492,7 +1043,7 @@ fun TripScreen(
                             TripDuration.DAYS_4_NIGHTS_3 -> "4N3Đ"
                         }
                         AppleSectionHeader(
-                            title = if (selectedZone == null) "Toàn vòng lặp • ${displayedPlaces.size} điểm"
+                            title = if (selectedZone == null) "Điểm đến & Điểm dừng • ${displayedPlaces.size} điểm"
                             else "${selectedZone.name} • ${displayedPlaces.size} điểm",
                             trailingText = "$durDisplay • ${config.vehicle.title} ⚙",
                             onTrailingClick = { showTripSettingsSheet = true }

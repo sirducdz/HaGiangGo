@@ -28,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.graphicsLayer
@@ -147,7 +148,22 @@ private fun placesOverlayKey(places: List<Place>): String =
     places.joinToString(";") { "${it.id}:${it.lat}:${it.lng}:${it.name}:${it.category.code}" }
 
 private fun markerCacheKey(place: Place): String =
-    "${place.id}|${place.name}|${place.category.code}"
+    "karst1|${place.id}|${place.name}|${place.category.code}"
+
+// Bộ lọc màu đảo sắc giữ tông (Hue-Preserving Dark Karst Filter) cho lớp OSM / OpenTopo Online:
+// Biến nền trắng sáng thành đá phiến tối (#141A21), giữ nguyên sông màu xanh lam & rừng màu xanh thông.
+private val KARST_DARK_MAP_COLOR_FILTER by lazy {
+    ColorMatrixColorFilter(
+        ColorMatrix(
+            floatArrayOf(
+                 0.333f, -0.667f, -0.667f, 0f, 258f,
+                -0.667f,  0.333f, -0.667f, 0f, 265f,
+                -0.667f, -0.667f,  0.333f, 0f, 272f,
+                 0f,      0f,      0f,     1f, 0f
+            )
+        )
+    )
+}
 
 private fun offsetLatForSheet(
     baseLat: Double,
@@ -478,11 +494,17 @@ fun RealMapView(
                     mapViewInstance = this
                     onUserMapDrag = { latestOnUserPan?.invoke() }
                     setLayerType(View.LAYER_TYPE_HARDWARE, null)
+                    setBackgroundColor(android.graphics.Color.parseColor("#0D141A"))
+                    overlayManager.tilesOverlay.loadingBackgroundColor = android.graphics.Color.parseColor("#0D141A")
+                    overlayManager.tilesOverlay.loadingLineColor = android.graphics.Color.parseColor("#192026")
                     val initialTileSource = when (effectiveLayerStyle) {
                         MapLayerStyle.STANDARD_OSM -> TileSourceFactory.MAPNIK
                         MapLayerStyle.OPEN_TOPO -> TileSourceFactory.OpenTopo
                         MapLayerStyle.OFFLINE_TOPO -> OfflineMapManager.HA_GIANG_OFFLINE_TILE_SOURCE
                     }
+                    overlayManager.tilesOverlay.setColorFilter(
+                        if (effectiveLayerStyle == MapLayerStyle.OFFLINE_TOPO) null else KARST_DARK_MAP_COLOR_FILTER
+                    )
                     val shouldUseData = effectiveLayerStyle != MapLayerStyle.OFFLINE_TOPO && OfflineMapManager.hasValidatedInternet(ctx)
                     setUseDataConnection(shouldUseData)
                     setTileSource(initialTileSource)
@@ -511,11 +533,11 @@ fun RealMapView(
 
                     overlays.clear()
 
-                    // 0. Đường dẫn vòng cung Hà Giang Loop thực tế (1.780 khúc cua đèo uốn lượn)
+                    // 0. Đường dẫn vòng cung Hà Giang Loop thực tế (Xanh Karst Mint phát sáng trên nền bản đồ tối)
                     val loopLine = Polyline().apply {
                         infoWindow = null
-                        outlinePaint.color = android.graphics.Color.argb(135, 234, 88, 12)
-                        outlinePaint.strokeWidth = 6.0f
+                        outlinePaint.color = android.graphics.Color.argb(195, 150, 211, 183)
+                        outlinePaint.strokeWidth = 7.5f
                         outlinePaint.style = Paint.Style.STROKE
                         outlinePaint.strokeCap = Paint.Cap.ROUND
                         outlinePaint.strokeJoin = Paint.Join.ROUND
@@ -525,10 +547,10 @@ fun RealMapView(
                     loopRouteRef = loopLine
                     overlays.add(loopLine)
 
-                    // 0B. Tuyến Dẫn đường đã đi qua (xám mờ) & đoạn còn lại (viền trắng + lõi nổi bật)
+                    // 0B. Tuyến Dẫn đường đã đi qua (xám đá) & đoạn còn lại (viền đá sâu + lõi Glacier Sky nổi bật)
                     val navPassedLine = Polyline().apply {
                         infoWindow = null
-                        outlinePaint.color = android.graphics.Color.parseColor("#94A3B8")
+                        outlinePaint.color = android.graphics.Color.parseColor("#5C6B7A")
                         outlinePaint.strokeWidth = 8f
                         outlinePaint.style = Paint.Style.STROKE
                         outlinePaint.strokeCap = Paint.Cap.ROUND
@@ -541,7 +563,7 @@ fun RealMapView(
 
                     val navRemainingCasing = Polyline().apply {
                         infoWindow = null
-                        outlinePaint.color = android.graphics.Color.argb(235, 255, 255, 255)
+                        outlinePaint.color = android.graphics.Color.argb(230, 8, 15, 21)
                         outlinePaint.strokeWidth = 17f
                         outlinePaint.style = Paint.Style.STROKE
                         outlinePaint.strokeCap = Paint.Cap.ROUND
@@ -554,7 +576,7 @@ fun RealMapView(
 
                     val navRemainingLine = Polyline().apply {
                         infoWindow = null
-                        outlinePaint.color = android.graphics.Color.parseColor("#0284C7")
+                        outlinePaint.color = android.graphics.Color.parseColor("#7BD0FF")
                         outlinePaint.strokeWidth = 10.5f
                         outlinePaint.style = Paint.Style.STROKE
                         outlinePaint.strokeCap = Paint.Cap.ROUND
@@ -641,15 +663,18 @@ fun RealMapView(
                     mapView.setTileSource(targetTileSource)
                     mapView.invalidate()
                 }
+                mapView.overlayManager.tilesOverlay.setColorFilter(
+                    if (effectiveLayerStyle == MapLayerStyle.OFFLINE_TOPO) null else KARST_DARK_MAP_COLOR_FILTER
+                )
 
                 // Làm dịu tuyến nền Hà Giang Loop khi đang vẽ tuyến dẫn đường chính
                 loopRouteRef?.let { loop ->
                     loop.outlinePaint.color = if (activeNavigation != null) {
-                        android.graphics.Color.argb(55, 234, 88, 12)
+                        android.graphics.Color.argb(75, 150, 211, 183)
                     } else {
-                        android.graphics.Color.argb(135, 234, 88, 12)
+                        android.graphics.Color.argb(195, 150, 211, 183)
                     }
-                    loop.outlinePaint.strokeWidth = if (activeNavigation != null) 4.5f else 6.0f
+                    loop.outlinePaint.strokeWidth = if (activeNavigation != null) 4.5f else 7.5f
                 }
 
                 // Cập nhật danh sách place markers khi danh sách hoặc tọa độ thay đổi
@@ -706,9 +731,9 @@ fun RealMapView(
                     }
                     navRemainingPolylineRef?.apply {
                         outlinePaint.color = if (route.source == RouteSource.OFFLINE_LOOP_GRAPH) {
-                            android.graphics.Color.parseColor("#EA580C")
+                            android.graphics.Color.parseColor("#F97316")
                         } else {
-                            android.graphics.Color.parseColor("#0284C7")
+                            android.graphics.Color.parseColor("#7BD0FF")
                         }
                         setPoints(remainingGeo)
                         isVisible = remainingGeo.size >= 2
@@ -790,23 +815,56 @@ fun RealMapView(
             }
         )
 
-        // Các nút điều khiển nổi kính mờ (chỉ hiện ở chế độ khám phá, vì chế độ Dẫn đường có HUD riêng)
+        // Các nút điều khiển nổi kính mờ Karst Expedition (bên phải bản đồ)
         if (!isInNavigation) {
             Column(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
                     .statusBarsPadding()
                     .padding(top = controlsTopPadding, end = 14.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                horizontalAlignment = Alignment.End,
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
+                // Nút Cứu hộ Đèo núi SOS 2G nổi bật
+                if (onOpenSos != null) {
+                    Box(
+                        modifier = Modifier
+                            .height(38.dp)
+                            .shadow(10.dp, RoundedCornerShape(12.dp), ambientColor = SoftShadowColor, spotColor = SoftShadowColor)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(RoseDestructiveSoft)
+                            .border(BorderStroke(1.dp, RoseDestructiveBorder), RoundedCornerShape(12.dp))
+                            .springClickable(onClick = onOpenSos)
+                            .padding(horizontal = 10.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Icon(
+                                Icons.Default.Emergency,
+                                contentDescription = "Cứu hộ SOS 2G",
+                                tint = RoseDestructiveText,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Text(
+                                text = "SOS 2G",
+                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.ExtraBold),
+                                color = RoseDestructiveText
+                            )
+                        }
+                    }
+                }
+
                 // Nút định vị vị trí hiện tại của tôi
                 Box(
                     modifier = Modifier
-                        .size(42.dp)
-                        .shadow(8.dp, CircleShape, ambientColor = SoftShadowColor, spotColor = SoftShadowColor)
-                        .clip(CircleShape)
+                        .size(40.dp)
+                        .shadow(8.dp, RoundedCornerShape(12.dp), ambientColor = SoftShadowColor, spotColor = SoftShadowColor)
+                        .clip(RoundedCornerShape(12.dp))
                         .background(SurfaceGlass)
-                        .border(BorderStroke(1.dp, BorderSubtle), CircleShape)
+                        .border(BorderStroke(1.dp, BorderSubtle), RoundedCornerShape(12.dp))
                         .springClickable {
                             onRequestMyLocation?.invoke()
                             if (isGpsEnabled && currentLat != null && currentLng != null) {
@@ -835,11 +893,11 @@ fun RealMapView(
                 // Nút bao trọn toàn bộ vòng lặp Hà Giang
                 Box(
                     modifier = Modifier
-                        .size(42.dp)
-                        .shadow(8.dp, CircleShape, ambientColor = SoftShadowColor, spotColor = SoftShadowColor)
-                        .clip(CircleShape)
+                        .size(40.dp)
+                        .shadow(8.dp, RoundedCornerShape(12.dp), ambientColor = SoftShadowColor, spotColor = SoftShadowColor)
+                        .clip(RoundedCornerShape(12.dp))
                         .background(SurfaceGlass)
-                        .border(BorderStroke(1.dp, BorderSubtle), CircleShape)
+                        .border(BorderStroke(1.dp, BorderSubtle), RoundedCornerShape(12.dp))
                         .springClickable {
                             selectedPlace = null
                             mapViewInstance?.setMapOrientation(0f, true)
@@ -866,9 +924,9 @@ fun RealMapView(
                 val isNonStandardLayer = effectiveLayerStyle != MapLayerStyle.STANDARD_OSM
                 Box(
                     modifier = Modifier
-                        .size(42.dp)
-                        .shadow(8.dp, CircleShape, ambientColor = SoftShadowColor, spotColor = SoftShadowColor)
-                        .clip(CircleShape)
+                        .size(40.dp)
+                        .shadow(8.dp, RoundedCornerShape(12.dp), ambientColor = SoftShadowColor, spotColor = SoftShadowColor)
+                        .clip(RoundedCornerShape(12.dp))
                         .background(
                             when (effectiveLayerStyle) {
                                 MapLayerStyle.OFFLINE_TOPO -> EmeraldGreenSoft
@@ -885,7 +943,7 @@ fun RealMapView(
                                     MapLayerStyle.STANDARD_OSM -> BorderSubtle
                                 }
                             ),
-                            CircleShape
+                            RoundedCornerShape(12.dp)
                         )
                         .springClickable {
                             val offlineReady = offlineMapStatus?.isReadyOffline == true
@@ -919,9 +977,9 @@ fun RealMapView(
                     val isDownloading = offlineMapStatus?.isDownloading == true
                     Box(
                         modifier = Modifier
-                            .size(42.dp)
-                            .shadow(8.dp, CircleShape, ambientColor = SoftShadowColor, spotColor = SoftShadowColor)
-                            .clip(CircleShape)
+                            .size(40.dp)
+                            .shadow(8.dp, RoundedCornerShape(12.dp), ambientColor = SoftShadowColor, spotColor = SoftShadowColor)
+                            .clip(RoundedCornerShape(12.dp))
                             .background(if (isReady) EmeraldGreenSoft else SurfaceGlass)
                             .border(
                                 BorderStroke(
@@ -932,7 +990,7 @@ fun RealMapView(
                                         else -> BorderSubtle
                                     }
                                 ),
-                                CircleShape
+                                RoundedCornerShape(12.dp)
                             )
                             .springClickable(onClick = onOpenOfflineMapPack),
                         contentAlignment = Alignment.Center
@@ -954,36 +1012,15 @@ fun RealMapView(
                     }
                 }
 
-                // Nút Cứu hộ Đèo núi SOS 1 chạm trên bản đồ
-                if (onOpenSos != null) {
-                    Box(
-                        modifier = Modifier
-                            .size(42.dp)
-                            .shadow(8.dp, CircleShape, ambientColor = SoftShadowColor, spotColor = SoftShadowColor)
-                            .clip(CircleShape)
-                            .background(RoseDestructiveSoft)
-                            .border(BorderStroke(1.dp, RoseDestructiveBorder), CircleShape)
-                            .springClickable(onClick = onOpenSos),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            Icons.Default.Sos,
-                            contentDescription = "Cứu hộ SOS",
-                            tint = RoseDestructiveText,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                }
-
                 // Nút Phóng to toàn màn hình / Thu nhỏ (nếu truyền callback)
                 if (onToggleFullscreen != null) {
                     Box(
                         modifier = Modifier
-                            .size(42.dp)
-                            .shadow(8.dp, CircleShape, ambientColor = SoftShadowColor, spotColor = SoftShadowColor)
-                            .clip(CircleShape)
+                            .size(40.dp)
+                            .shadow(8.dp, RoundedCornerShape(12.dp), ambientColor = SoftShadowColor, spotColor = SoftShadowColor)
+                            .clip(RoundedCornerShape(12.dp))
                             .background(if (isMapFullscreen) ElectricOrangeSoft else SurfaceGlass)
-                            .border(BorderStroke(1.dp, if (isMapFullscreen) ElectricOrangeBorder else BorderSubtle), CircleShape)
+                            .border(BorderStroke(1.dp, if (isMapFullscreen) ElectricOrangeBorder else BorderSubtle), RoundedCornerShape(12.dp))
                             .springClickable(onClick = onToggleFullscreen),
                         contentAlignment = Alignment.Center
                     ) {
@@ -1186,6 +1223,19 @@ fun RealMapView(
                 }
             }
         }
+        if (edgeToEdge) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .height(36.dp)
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(Color.Transparent, AppBackground.copy(alpha = 0.65f))
+                        )
+                    )
+            )
+        }
     }
 }
 
@@ -1231,7 +1281,7 @@ private fun createLabeledPinBitmap(place: Place): Bitmap {
     val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textSize = 26f
         typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-        color = android.graphics.Color.parseColor("#0F172A") // Slate Dark
+        color = android.graphics.Color.parseColor("#E6EDF5") // Alabaster Light on Dark Stone
     }
 
     val textWidth = textPaint.measureText(text)
@@ -1251,16 +1301,16 @@ private fun createLabeledPinBitmap(place: Place): Bitmap {
     val canvas = Canvas(bitmap)
 
     val colorInt = when (category) {
-        PlaceCategory.FUEL -> android.graphics.Color.parseColor("#D97706") // Fuel Gold
-        PlaceCategory.MECHANIC_SOS -> android.graphics.Color.parseColor("#DC2626") // Alert Red
-        PlaceCategory.CHECKIN_VIEW -> android.graphics.Color.parseColor("#0D9488") // Highland Green
-        PlaceCategory.EAT -> android.graphics.Color.parseColor("#EA580C") // Sunset Orange
+        PlaceCategory.FUEL -> android.graphics.Color.parseColor("#FBBF24") // Fuel Gold
+        PlaceCategory.MECHANIC_SOS -> android.graphics.Color.parseColor("#FB7185") // SOS Coral Red
+        PlaceCategory.CHECKIN_VIEW -> android.graphics.Color.parseColor("#96D3B7") // Karst Mint
+        PlaceCategory.EAT -> android.graphics.Color.parseColor("#F97316") // Campfire Amber
         PlaceCategory.CAFE_REST -> android.graphics.Color.parseColor("#F59E0B") // Amber
-        PlaceCategory.HOMESTAY -> android.graphics.Color.parseColor("#475569") // Slate
+        PlaceCategory.HOMESTAY -> android.graphics.Color.parseColor("#7BD0FF") // Glacier Sky
     }
 
     val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = android.graphics.Color.WHITE
+        color = android.graphics.Color.parseColor("#192026") // Karst Card Dark Stone
         style = Paint.Style.FILL
     }
     val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -1296,7 +1346,7 @@ private fun createLabeledPinBitmap(place: Place): Bitmap {
     }
     canvas.drawCircle(dotCenterX, dotCenterY, dotRadius, dotPaint)
     val innerWhitePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = android.graphics.Color.WHITE
+        color = android.graphics.Color.parseColor("#0D141A")
     }
     canvas.drawCircle(dotCenterX, dotCenterY, 3f, innerWhitePaint)
 

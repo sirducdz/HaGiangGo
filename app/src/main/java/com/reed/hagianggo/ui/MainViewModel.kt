@@ -83,7 +83,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private var consecutiveWrongWayTicks = 0
     private var lastRerouteTimestampMs = 0L
 
-    private val _selectedTab = MutableStateFlow(1) // Mặc định mở tab "Hôm nay" (1)
+    private val _selectedTab = MutableStateFlow(0) // Mặc định mở tab "Chuyến đi - Bản đồ Địa hình & HUD" (Mẫu 5)
     val selectedTab: StateFlow<Int> = _selectedTab.asStateFlow()
 
     private val _isWhatNowOpen = MutableStateFlow(false)

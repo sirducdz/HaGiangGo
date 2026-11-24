@@ -76,6 +76,16 @@ fun HaGiangLoopMap(
                 val height = size.height
                 val coords = getZoneCanvasCoords(sortedZones, width, height)
 
+                // 0. Đường đồng mức địa hình chìm (Karst Contour Lines)
+                listOf(0.42f, 0.65f, 0.88f).forEach { factor ->
+                    drawOval(
+                        color = BorderHairline,
+                        topLeft = Offset(width * (0.5f - factor * 0.46f), height * (0.5f - factor * 0.42f)),
+                        size = androidx.compose.ui.geometry.Size(width * factor * 0.92f, height * factor * 0.84f),
+                        style = Stroke(width = 1.dp.toPx())
+                    )
+                }
+
                 // 1. Vẽ đường đèo nối các chặng (Loop cung tròn)
                 val path = Path()
                 val seqList = (1..8).toList()
@@ -112,17 +122,17 @@ fun HaGiangLoopMap(
                     val livePt = projectGpsToCanvas(currentLat, currentLng, width, height)
                     // Vòng ngoài nhấp nháy
                     drawCircle(
-                        color = Color(0xFF38BDF8).copy(alpha = 0.35f),
+                        color = SkyTelemetry.copy(alpha = 0.35f),
                         radius = 14.dp.toPx(),
                         center = livePt
                     )
                     drawCircle(
-                        color = Color(0xFF0284C7),
+                        color = SkyTelemetry,
                         radius = 6.dp.toPx(),
                         center = livePt
                     )
                     drawCircle(
-                        color = Color.White,
+                        color = AppBackground,
                         radius = 2.dp.toPx(),
                         center = livePt
                     )
@@ -139,7 +149,7 @@ fun HaGiangLoopMap(
                     val circleColor = when {
                         isActive -> SunsetOrange
                         visitedCount > 0 -> HighlandGreen
-                        else -> Color(0xFF64748B)
+                        else -> TextMuted
                     }
 
                     drawCircle(

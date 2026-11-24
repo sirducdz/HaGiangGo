@@ -3,57 +3,60 @@ package com.reed.hagianggo.ui.theme
 import androidx.compose.ui.graphics.Color
 
 // ==========================================
-// Modern Clean Light Palette (shadcn Slate/Zinc Light)
-// Tươi sáng, thanh lịch, sắc nét và dịu mắt
+// Karst Expedition Palette (Google Stitch Mẫu 5)
+// High-contrast Dark Topographic Cockpit & Expedition UI
 // ==========================================
 
-// Bề mặt & Nền (AllTrails × Airbnb Clean Light)
-val AppBackground = Color(0xFFF6F8FA)     // Nền sáng kem lạnh dịu mắt, làm nổi bật thẻ trắng Pure White
-val SurfaceWhite = Color(0xFFFFFFFF)      // Pure White: Bề mặt Card, Sheet, Floating Pill
-val SurfaceGlass = Color(0xF5FFFFFF)      // Kính mờ sáng 96% chuẩn iOS cho Thanh điều hướng & Header nổi
-val SurfaceMuted = Color(0xFFF1F5F9)      // Slate-100: Khay trượt Tab, Ô tìm kiếm, Box phụ
-val SurfaceHover = Color(0xFFE2E8F0)      // Slate-200: Trạng thái nhấn, hover
-val SoftShadowColor = Color(0x180F172A)   // Bóng đổ mềm tự nhiên kiểu Airbnb
-val SoftAmbientShadow = Color(0x100F172A) // Bóng đổ khuếch tán nhẹ kiểu Apple Card
+// Bề mặt & Nền (Karst Stratification)
+val KarstLowest = Color(0xFF080F15)       // Rãnh sâu địa hình & viền halo chữ bản đồ
+val AppBackground = Color(0xFF0D141A)     // Obsidian Ground: Nền tổng thể toàn ứng dụng
+val KarstSheetLow = Color(0xFF151C22)     // Karst Sheet: Nền tấm kéo trượt 3 nấc & BottomSheet
+val SurfaceWhite = Color(0xFF192026)      // Karst Card: Bề mặt Card, Bento Box, Pill chính
+val SurfaceCard = SurfaceWhite
+val SurfaceGlass = Color(0xEB192026)      // Kính mờ Obsidian 92% cho Header & Thanh Nav nổi
+val SurfaceMuted = Color(0xFF242B31)      // Basalt High: Khay Segmented Tab, Box phụ, Squircle
+val SurfaceHover = Color(0xFF2F363C)      // Đá bazan sáng: Trạng thái nhấn, viên nang tab chọn
+val SoftShadowColor = Color(0x8A000000)   // Bóng đổ sâu cho lớp nổi trên bản đồ tối
+val SoftAmbientShadow = Color(0x66000000) // Bóng khuếch tán nhẹ cho Header/Nav Pill
 
-// Đường viền 1px sắc nét (Hairline Borders)
-val BorderSubtle = Color(0xFFE2E8F0)      // Slate-200: Viền Card, Divider, BottomBar
-val BorderHairline = Color(0xFFE5E7EB)    // Viền mảnh 0.8dp dịu mắt chuẩn iOS Inset Group
-val BorderMedium = Color(0xFFCBD5E1)      // Slate-300: Viền input, nút bấm phụ
-val BorderFocus  = Color(0xFFF97316)      // Electric Orange: Viền khi focus
+// Đường viền cấu trúc 1dp (Chiselled Stone Borders)
+val BorderSubtle = Color(0xFF2B353E)      // Viền mảnh 1dp chuẩn cho Card, Divider, NavBar
+val BorderHairline = Color(0xFF263038)    // Viền siêu mảnh cho thẻ lồng nhau
+val BorderMedium = Color(0xFF3B4752)      // Viền Input, thanh kéo Sheet, nút phụ
+val BorderFocus  = Color(0xFFF97316)      // Campfire Amber: Viền khi focus
 
-// Typography Tương Phản Cao & Dễ Đọc
-val TextPrimary   = Color(0xFF0F172A)     // Slate-900: Chữ tiêu đề đen than đậm, sắc nét
-val TextSecondary = Color(0xFF475569)     // Slate-600: Chữ nội dung phụ, mô tả
-val TextMuted     = Color(0xFF64748B)     // Slate-500: Nhãn mờ, timestamp, đơn vị đo
-val TextSubtle    = Color(0xFF94A3B8)     // Slate-400: Placeholder
+// Typography Tương Phản Cao (WCAG AAA trên nền đá tối)
+val TextPrimary   = Color(0xFFE6EDF5)     // Pure Alabaster: Tiêu đề & số liệu chính
+val TextSecondary = Color(0xFFAAB8C5)     // Limestone: Nội dung phụ, mô tả
+val TextMuted     = Color(0xFF7E8E9E)     // Slate Dust: Nhãn phụ, timestamp, đơn vị đo
+val TextSubtle    = Color(0xFF5C6B7A)     // Placeholder & icon thụ động
 
 // ==========================================
-// Điểm Nhấn Tươi Tắn (Vibrant Accents)
+// Điểm Nhấn Chiến Thuật (Expedition Accents)
 // ==========================================
-val ElectricOrange = Color(0xFFF97316)     // Cam phượt hoàng hôn (Primary Action)
-val ElectricOrangeHover = Color(0xFFEA580C)
-val ElectricOrangeSoft = Color(0xFFFFF7ED)  // Nền pastel cam nhạt
-val ElectricOrangeBorder = Color(0xFFFED7AA)
+val ElectricOrange = Color(0xFFF97316)        // Campfire Amber (Primary CTA & Tuyến chính)
+val ElectricOrangeHover = Color(0xFFFFB690)   // Warm Peach Highlight (Độ tương phản cao trên nền tối)
+val ElectricOrangeSoft = Color(0xFF2E1B11)    // Nền cam đất đậm
+val ElectricOrangeBorder = Color(0xFF9A3412)
 
-val EmeraldGreen = Color(0xFF10B981)       // Xanh ngọc GPS Lock / Đã đi / An toàn
-val EmeraldGreenSoft = Color(0xFFECFDF5)   // Nền pastel xanh nhạt
-val EmeraldGreenBorder = Color(0xFFA7F3D0)
-val EmeraldGreenText = Color(0xFF047857)
+val EmeraldGreen = Color(0xFF34D399)          // Karst Signal Green (GPS Lock / REC Active)
+val EmeraldGreenSoft = Color(0xFF14533D)      // Karst Emerald Container
+val EmeraldGreenBorder = Color(0xFF1E6B52)
+val EmeraldGreenText = Color(0xFF96D3B7)      // Karst Mint (Chữ & đường biểu đồ trên nền tối)
 
-val AmberWarning = Color(0xFFF59E0B)       // Vàng hổ phách cảnh báo đèo tối / Cây xăng
-val AmberWarningSoft = Color(0xFFFFFBEB)   // Nền pastel vàng nhạt
-val AmberWarningBorder = Color(0xFFFDE68A)
-val AmberWarningText = Color(0xFFB45309)
+val AmberWarning = Color(0xFFF59E0B)          // Hổ phách cảnh báo đèo tối 17:15 / Cây xăng
+val AmberWarningSoft = Color(0xFF2D210B)
+val AmberWarningBorder = Color(0xFF92400E)
+val AmberWarningText = Color(0xFFFCD34D)
 
-val RoseDestructive = Color(0xFFF43F5E)    // Đỏ SOS / Cảnh báo nguy hiểm / Xóa
-val RoseDestructiveSoft = Color(0xFFFFF1F2) // Nền pastel đỏ nhạt
-val RoseDestructiveBorder = Color(0xFFFECDD3)
-val RoseDestructiveText = Color(0xFFBE123C)
+val RoseDestructive = Color(0xFFE11D48)       // Crimson SOS 2G / Cảnh báo nguy hiểm / Xóa
+val RoseDestructiveSoft = Color(0xFF5C111B)
+val RoseDestructiveBorder = Color(0xFF9F1239)
+val RoseDestructiveText = Color(0xFFFFB4AB)
 
-val SkyTelemetry = Color(0xFF0284C7)       // Xanh dương đo đạc / Cung đường
-val SkyTelemetrySoft = Color(0xFFF0F9FF)   // Nền pastel xanh dương nhạt
-val SkyTelemetryBorder = Color(0xFFBAE6FD)
+val SkyTelemetry = Color(0xFF7BD0FF)          // Glacier Sky (Độ cao Altimeter, sông, Telemetry)
+val SkyTelemetrySoft = Color(0xFF0C2D3E)
+val SkyTelemetryBorder = Color(0xFF00A6DF)
 
 // ==========================================
 // Tương thích ngược với các tên cũ
@@ -72,13 +75,13 @@ val FuelGold = AmberWarning
 val FuelGoldLight = AmberWarningSoft
 
 val AmberGlow = AmberWarning
-val SlateBlue = Color(0xFF475569)
-val MistBlue = Color(0xFF64748B)
+val SlateBlue = TextSecondary
+val MistBlue = TextMuted
 val HaGiangSlate80 = SurfaceWhite
 val HaGiangSlate60 = BorderSubtle
 val HaGiangSlate20 = SurfaceMuted
 
-// Dark Theme tokens nếu cần
+// Zinc scale tokens
 val Zinc950 = Color(0xFF09090B)
 val Zinc900 = Color(0xFF18181B)
 val Zinc800 = Color(0xFF27272A)

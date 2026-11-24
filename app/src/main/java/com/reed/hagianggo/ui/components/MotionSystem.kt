@@ -168,14 +168,14 @@ fun FloatingPillNavBar(
                 .fillMaxWidth()
                 .height(56.dp)
                 .shadow(
-                    elevation = 12.dp,
+                    elevation = 14.dp,
                     shape = CircleShape,
                     ambientColor = SoftAmbientShadow,
                     spotColor = SoftAmbientShadow
                 ),
             shape = CircleShape,
             color = SurfaceGlass,
-            border = BorderStroke(0.8.dp, BorderHairline)
+            border = BorderStroke(1.dp, BorderSubtle)
         ) {
             BoxWithConstraints(
                 modifier = Modifier
@@ -192,7 +192,7 @@ fun FloatingPillNavBar(
                     label = "NavPillSlide"
                 )
 
-                // Viên nang trượt nhẹ tinh tế chuẩn iOS 18 Floating Tab Bar
+                // Viên nang cam đất nổi bật trên nền kính mờ Obsidian
                 Box(
                     modifier = Modifier
                         .offset(x = indicatorOffset)
@@ -200,6 +200,7 @@ fun FloatingPillNavBar(
                         .fillMaxHeight()
                         .clip(CircleShape)
                         .background(ElectricOrangeSoft)
+                        .border(BorderStroke(0.8.dp, ElectricOrangeBorder.copy(alpha = 0.55f)), CircleShape)
                 )
 
                 Row(modifier = Modifier.fillMaxSize()) {
@@ -211,7 +212,7 @@ fun FloatingPillNavBar(
                             label = "NavIconScale"
                         )
                         val contentColor by animateColorAsState(
-                            targetValue = if (isSelected) ElectricOrangeHover else TextMuted,
+                            targetValue = if (isSelected) ElectricOrange else TextSecondary,
                             animationSpec = tween(180),
                             label = "NavContentColor"
                         )
@@ -307,22 +308,40 @@ fun FlightyFloatingHeader(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // Viên nang Trái: Dynamic Island Light gọn 1 dòng
+        // Viên nang Trái: Karst Expedition Pill gọn 1 dòng + huy hiệu La bàn
         Surface(
             modifier = Modifier
                 .weight(1f, fill = false)
                 .height(38.dp)
-                .shadow(6.dp, CircleShape, ambientColor = SoftAmbientShadow, spotColor = SoftAmbientShadow)
+                .shadow(8.dp, CircleShape, ambientColor = SoftAmbientShadow, spotColor = SoftAmbientShadow)
                 .springClickable(onClick = onStatusClick),
             shape = CircleShape,
             color = SurfaceGlass,
-            border = BorderStroke(0.8.dp, BorderHairline)
+            border = BorderStroke(1.dp, BorderSubtle)
         ) {
             Row(
-                modifier = Modifier.padding(horizontal = 13.dp),
+                modifier = Modifier.padding(start = 6.dp, end = 13.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Box(contentAlignment = Alignment.Center, modifier = Modifier.size(14.dp)) {
+                Box(
+                    modifier = Modifier
+                        .size(26.dp)
+                        .clip(CircleShape)
+                        .background(EmeraldGreenSoft)
+                        .border(BorderStroke(0.8.dp, EmeraldGreenBorder), CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Explore,
+                        contentDescription = null,
+                        tint = EmeraldGreenText,
+                        modifier = Modifier.size(14.dp)
+                    )
+                }
+
+                Spacer(modifier = Modifier.width(7.dp))
+
+                Box(contentAlignment = Alignment.Center, modifier = Modifier.size(12.dp)) {
                     val dotColor = when {
                         isTrackingRide -> EmeraldGreen
                         isOutsideHaGiang -> AmberWarning
@@ -332,7 +351,7 @@ fun FlightyFloatingHeader(
                     if (isTrackingRide || isGpsLive) {
                         Box(
                             modifier = Modifier
-                                .size(12.dp)
+                                .size(11.dp)
                                 .graphicsLayer {
                                     scaleX = pulseScale
                                     scaleY = pulseScale
@@ -344,18 +363,18 @@ fun FlightyFloatingHeader(
                     }
                     Box(
                         modifier = Modifier
-                            .size(7.5.dp)
+                            .size(7.dp)
                             .clip(CircleShape)
                             .background(dotColor)
                     )
                 }
 
-                Spacer(modifier = Modifier.width(8.dp))
+                Spacer(modifier = Modifier.width(6.dp))
 
                 Text(
                     text = activeZoneName,
                     style = MaterialTheme.typography.titleSmall.copy(
-                        fontWeight = FontWeight.SemiBold,
+                        fontWeight = FontWeight.Bold,
                         fontSize = 13.sp,
                         letterSpacing = (-0.2).sp
                     ),
@@ -369,8 +388,8 @@ fun FlightyFloatingHeader(
                     } else {
                         " • ${activeAltitudeMeters}m"
                     },
-                    style = TelemetryTextStyle.copy(fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold),
-                    color = if (isTrackingRide) EmeraldGreenText else TextSecondary,
+                    style = TelemetryTextStyle.copy(fontSize = 11.5.sp, fontWeight = FontWeight.Bold),
+                    color = if (isTrackingRide) EmeraldGreenText else SkyTelemetry,
                     maxLines = 1
                 )
             }
@@ -621,15 +640,15 @@ fun ElevationProfileCard(
 
                             val fillBrush = Brush.verticalGradient(
                                 colors = listOf(
-                                    EmeraldGreen.copy(alpha = 0.26f),
-                                    ElectricOrange.copy(alpha = 0.08f),
+                                    EmeraldGreenText.copy(alpha = 0.25f),
+                                    ElectricOrange.copy(alpha = 0.06f),
                                     Color.Transparent
                                 ),
                                 startY = 0f,
                                 endY = h
                             )
                             val lineBrush = Brush.horizontalGradient(
-                                listOf(EmeraldGreen, ElectricOrange)
+                                listOf(SkyTelemetry, EmeraldGreenText, ElectricOrange)
                             )
                             val strokeStyle = Stroke(
                                 width = 3.dp.toPx(),
@@ -697,12 +716,12 @@ fun ElevationProfileCard(
                                     }
                                     if (isEndpointOrPeak) {
                                         drawCircle(
-                                            color = Color.White,
+                                            color = AppBackground,
                                             radius = if (isSel) selOuterRadius else normalOuterRadius,
                                             center = pt
                                         )
                                         drawCircle(
-                                            color = if (isSel) ElectricOrange else EmeraldGreen,
+                                            color = if (isSel) ElectricOrange else SkyTelemetry,
                                             radius = if (isSel) selInnerRadius else normalInnerRadius,
                                             center = pt
                                         )

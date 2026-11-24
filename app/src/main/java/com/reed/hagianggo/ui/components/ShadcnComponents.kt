@@ -38,10 +38,10 @@ import com.reed.hagianggo.ui.theme.*
 @Composable
 fun ShadcnCard(
     modifier: Modifier = Modifier,
-    shape: Shape = RoundedCornerShape(20.dp),
+    shape: Shape = RoundedCornerShape(16.dp),
     backgroundColor: Color = SurfaceWhite,
-    borderColor: Color = BorderHairline,
-    borderWidth: Dp = 0.8.dp,
+    borderColor: Color = BorderSubtle,
+    borderWidth: Dp = 1.dp,
     shadowElevation: Dp = 1.dp,
     onClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit
@@ -232,7 +232,7 @@ fun <T> ShadcnSegmentedTabs(
             label = "SegmentedSlideOffset"
         )
 
-        // Viên nang trắng có bóng đổ siêu nhẹ chuẩn UISegmentedControl iOS
+        // Viên nang đá bazan sáng nổi bật cho tab đang chọn
         Box(
             modifier = Modifier
                 .offset(x = indicatorOffset)
@@ -240,7 +240,8 @@ fun <T> ShadcnSegmentedTabs(
                 .fillMaxHeight()
                 .shadow(1.5.dp, RoundedCornerShape(8.5.dp), ambientColor = SoftAmbientShadow, spotColor = SoftAmbientShadow)
                 .clip(RoundedCornerShape(8.5.dp))
-                .background(SurfaceWhite)
+                .background(SurfaceHover)
+                .border(BorderStroke(0.8.dp, BorderSubtle), RoundedCornerShape(8.5.dp))
         )
 
         Row(modifier = Modifier.fillMaxSize()) {

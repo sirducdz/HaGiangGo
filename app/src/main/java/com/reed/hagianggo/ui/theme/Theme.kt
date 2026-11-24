@@ -11,8 +11,34 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 
-// Giao diện Sáng (Clean Light Mode - mặc định)
-// Tươi sáng, thanh lịch, nền trắng & xám nhạt dịu mắt, viền mảnh 1px
+// Giao diện Tối Karst Expedition (mặc định theo thiết kế Google Stitch Mẫu 5)
+private val DarkColorScheme = darkColorScheme(
+    primary = ElectricOrange,
+    onPrimary = Color.White,
+    primaryContainer = ElectricOrangeSoft,
+    onPrimaryContainer = ElectricOrangeHover,
+    secondary = EmeraldGreenText,
+    onSecondary = Color(0xFF003827),
+    secondaryContainer = EmeraldGreenSoft,
+    onSecondaryContainer = EmeraldGreenText,
+    tertiary = SkyTelemetry,
+    onTertiary = Color(0xFF00354A),
+    tertiaryContainer = SkyTelemetrySoft,
+    onTertiaryContainer = SkyTelemetry,
+    background = AppBackground,
+    onBackground = TextPrimary,
+    surface = SurfaceWhite,
+    onSurface = TextPrimary,
+    surfaceVariant = SurfaceMuted,
+    onSurfaceVariant = TextSecondary,
+    outline = BorderSubtle,
+    outlineVariant = BorderMedium,
+    error = RoseDestructive,
+    onError = Color.White,
+    errorContainer = RoseDestructiveSoft,
+    onErrorContainer = RoseDestructiveText
+)
+
 private val LightColorScheme = lightColorScheme(
     primary = ElectricOrange,
     onPrimary = Color.White,
@@ -32,30 +58,9 @@ private val LightColorScheme = lightColorScheme(
     onError = Color.White
 )
 
-// Giao diện Tối
-private val DarkColorScheme = darkColorScheme(
-    primary = ElectricOrange,
-    onPrimary = Color.White,
-    primaryContainer = Zinc800,
-    onPrimaryContainer = ElectricOrange,
-    secondary = EmeraldGreen,
-    onSecondary = Zinc950,
-    background = Zinc950,
-    onBackground = Zinc100,
-    surface = Zinc900,
-    onSurface = Zinc100,
-    surfaceVariant = Zinc800,
-    onSurfaceVariant = Zinc400,
-    outline = Zinc800,
-    outlineVariant = Zinc700,
-    error = RoseDestructive,
-    onError = Color.White
-)
-
 @Composable
 fun HaGiangGoTheme(
-    // Mặc định giao diện Sáng tươi tắn, dịu mắt, hiện đại theo phong cách Notion/Linear/Airbnb
-    darkTheme: Boolean = false,
+    darkTheme: Boolean = true,
     content: @Composable () -> Unit
 ) {
     val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme
