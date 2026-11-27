@@ -125,7 +125,7 @@ fun TripScreen(
         val statusClearance = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 72.dp
 
         val peekHeight = navBarClearance + 114.dp
-        val halfHeight = (maxHeight * 0.52f).coerceAtLeast(peekHeight + 90.dp)
+        val halfHeight = (maxHeight * 0.575f).coerceAtLeast(peekHeight + 90.dp)
         val expandedHeight = (maxHeight - statusClearance).coerceAtLeast(halfHeight + 80.dp)
 
         val visibleMapFraction = when (sheetDetent) {
@@ -498,16 +498,21 @@ fun TripScreen(
 
                 HorizontalDivider(color = BorderSubtle.copy(alpha = 0.7f))
 
-                // Danh sách Địa điểm & Buồng Lái Trực Tiếp (Mẫu 5 Karst Expedition HUD)
+                // Danh sách Địa điểm & Buồng Lái Trực Tiếp (Mẫu 5 Karst Daylight HUD)
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                ) {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(
-                        top = 12.dp,
+                        top = 10.dp,
                         bottom = navBarClearance + 20.dp,
                         start = 16.dp,
                         end = 16.dp
                     ),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     item(key = "karst_live_cockpit_deck") {
                         val currentSpeedKmh = if (liveRideState.isTracking && liveRideState.currentSpeedKmh > 0.3f) {
@@ -530,7 +535,7 @@ fun TripScreen(
                         }
                         val sparklinePlaces = remember(displayedPlaces) { displayedPlaces.take(7) }
 
-                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             // 1. Tiêu đề buồng lái & trạng thái ghi cung
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -841,12 +846,12 @@ fun TripScreen(
                                         )
                                     }
 
-                                    Spacer(modifier = Modifier.height(6.dp))
+                                    Spacer(modifier = Modifier.height(4.dp))
 
                                     Canvas(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .height(48.dp)
+                                            .height(42.dp)
                                     ) {
                                         val w = size.width
                                         val h = size.height
@@ -876,12 +881,12 @@ fun TripScreen(
                                         drawPath(
                                             path = fillPath,
                                             brush = Brush.verticalGradient(
-                                                listOf(EmeraldGreenText.copy(alpha = 0.28f), Color.Transparent)
+                                                listOf(EmeraldGreen.copy(alpha = 0.20f), Color.Transparent)
                                             )
                                         )
                                         drawPath(
                                             path = linePath,
-                                            color = EmeraldGreenText,
+                                            color = EmeraldGreen,
                                             style = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
                                         )
                                         val curIdx = (pts.size / 3).coerceIn(0, pts.lastIndex)
@@ -1097,6 +1102,19 @@ fun TripScreen(
                             )
                         }
                     }
+                }
+                // Lớp chuyển sắc làm dịu phần danh sách trượt dưới FloatingPillNavBar
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .height(76.dp)
+                        .background(
+                            Brush.verticalGradient(
+                                listOf(Color.Transparent, KarstSheetLow.copy(alpha = 0.95f))
+                            )
+                        )
+                )
                 }
             }
         }

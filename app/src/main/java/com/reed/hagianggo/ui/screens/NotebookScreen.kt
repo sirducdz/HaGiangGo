@@ -45,6 +45,9 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -52,6 +55,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 import com.reed.hagianggo.model.*
 import com.reed.hagianggo.ui.MainViewModel
 import com.reed.hagianggo.ui.components.*
@@ -133,81 +137,75 @@ fun NotebookScreen(
             }
         }
 
-        // Directional Spatial AnimatedContent giữa 4 phân hệ Sổ tay
-        AnimatedContent(
-            targetState = selectedSubTab,
-            transitionSpec = {
-                val forward = targetState > initialState
-                val slideIn = slideInHorizontally(
-                    animationSpec = spring(dampingRatio = 0.86f, stiffness = 420f),
-                    initialOffsetX = { fullWidth -> if (forward) fullWidth / 5 else -fullWidth / 5 }
-                ) + fadeIn(tween(180))
-                val slideOut = slideOutHorizontally(
-                    animationSpec = tween(160),
-                    targetOffsetX = { fullWidth -> if (forward) -fullWidth / 6 else fullWidth / 6 }
-                ) + fadeOut(tween(140))
-                slideIn togetherWith slideOut
-            },
-            modifier = Modifier.fillMaxSize(),
-            label = "NotebookSubTabTransition"
-        ) { tab ->
-            when (tab) {
-                0 -> ExpenseTabContent(
-                    expenses = expenses,
-                    tripConfig = tripConfig,
-                    members = members,
-                    memberBalances = memberBalances,
-                    settlementTransfers = settlementTransfers,
-                    bottomClearance = bottomClearance,
-                    onAddExpenseClick = { showAddExpenseDialog = true },
-                    onDeleteExpense = { viewModel.deleteExpense(it) },
-                    onAddMemberClick = { showAddMemberDialog = true },
-                    onRemoveMember = { viewModel.removeTripMember(it) },
-                    onCopySplitSummary = {
-                        val summary = viewModel.buildSplitbillSummaryText()
-                        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                        clipboard.setPrimaryClip(ClipData.newPlainText("HaGiangGo_Splitbill", summary))
-                        viewModel.notifyMessage("Đã sao chép bảng chia tiền nhóm để dán vào Zalo!")
-                    }
-                )
-                1 -> ChecklistTabContent(
-                    checklist = checklist,
-                    bottomClearance = bottomClearance,
-                    onToggle = { viewModel.toggleChecklistItem(it) },
-                    onAddClick = { showAddChecklistDialog = true },
-                    onDelete = { viewModel.deleteChecklistItem(it) }
-                )
-                2 -> JournalTabContent(
-                    journal = journal,
-                    zones = zones,
-                    bottomClearance = bottomClearance,
-                    onAddJournalClick = { showAddJournalDialog = true },
-                    onQuickSnapClick = {
-                        viewModel.openQuickSnap(
-                            dayNumber = tripConfig.currentDay,
-                            zoneId = activeZone?.id ?: "tp_ha_giang"
-                        )
-                    },
-                    onNotify = { viewModel.notifyMessage(it) },
-                    onDeleteJournal = { viewModel.deleteJournalEntry(it) },
-                    onOpenRecapPoster = { viewModel.openRecapSheet() }
-                )
-                else -> BackupTabContent(
-                    bottomClearance = bottomClearance,
-                    onOpenRecapPoster = { viewModel.openRecapSheet() },
-                    onExportJson = {
-                        val json = viewModel.exportBackupJson()
-                        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                        clipboard.setPrimaryClip(ClipData.newPlainText("HaGiangGo_Backup", json))
-                        val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                            type = "text/plain"
-                            putExtra(Intent.EXTRA_TEXT, json)
-                            putExtra(Intent.EXTRA_SUBJECT, "HaGiangGo_Backup.json")
+        // Keep-Alive Sub-Tab Switcher (keeps scroll position & avoids re-inflating lists)
+        val mountedSubTabs = remember { mutableStateListOf(selectedSubTab) }
+        if (selectedSubTab !in mountedSubTabs) {
+            mountedSubTabs.add(selectedSubTab)
+        }
+        Box(modifier = Modifier.fillMaxSize()) {
+            for (tab in mountedSubTabs) {
+                key(tab) {
+                    KeepAliveSubTabSlot(isActive = selectedSubTab == tab) {
+                        when (tab) {
+                            0 -> ExpenseTabContent(
+                                expenses = expenses,
+                                tripConfig = tripConfig,
+                                members = members,
+                                memberBalances = memberBalances,
+                                settlementTransfers = settlementTransfers,
+                                bottomClearance = bottomClearance,
+                                onAddExpenseClick = { showAddExpenseDialog = true },
+                                onDeleteExpense = { viewModel.deleteExpense(it) },
+                                onAddMemberClick = { showAddMemberDialog = true },
+                                onRemoveMember = { viewModel.removeTripMember(it) },
+                                onCopySplitSummary = {
+                                    val summary = viewModel.buildSplitbillSummaryText()
+                                    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                                    clipboard.setPrimaryClip(ClipData.newPlainText("HaGiangGo_Splitbill", summary))
+                                    viewModel.notifyMessage("Đã sao chép bảng chia tiền nhóm để dán vào Zalo!")
+                                }
+                            )
+                            1 -> ChecklistTabContent(
+                                checklist = checklist,
+                                bottomClearance = bottomClearance,
+                                onToggle = { viewModel.toggleChecklistItem(it) },
+                                onAddClick = { showAddChecklistDialog = true },
+                                onDelete = { viewModel.deleteChecklistItem(it) }
+                            )
+                            2 -> JournalTabContent(
+                                journal = journal,
+                                zones = zones,
+                                bottomClearance = bottomClearance,
+                                onAddJournalClick = { showAddJournalDialog = true },
+                                onQuickSnapClick = {
+                                    viewModel.openQuickSnap(
+                                        dayNumber = tripConfig.currentDay,
+                                        zoneId = activeZone?.id ?: "tp_ha_giang"
+                                    )
+                                },
+                                onNotify = { viewModel.notifyMessage(it) },
+                                onDeleteJournal = { viewModel.deleteJournalEntry(it) },
+                                onOpenRecapPoster = { viewModel.openRecapSheet() }
+                            )
+                            else -> BackupTabContent(
+                                bottomClearance = bottomClearance,
+                                onOpenRecapPoster = { viewModel.openRecapSheet() },
+                                onExportJson = {
+                                    val json = viewModel.exportBackupJson()
+                                    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                                    clipboard.setPrimaryClip(ClipData.newPlainText("HaGiangGo_Backup", json))
+                                    val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                                        type = "text/plain"
+                                        putExtra(Intent.EXTRA_TEXT, json)
+                                        putExtra(Intent.EXTRA_SUBJECT, "HaGiangGo_Backup.json")
+                                    }
+                                    context.startActivity(Intent.createChooser(shareIntent, "Sao lưu dữ liệu chuyến đi"))
+                                },
+                                onOpenImportDialog = { showImportJsonDialog = true }
+                            )
                         }
-                        context.startActivity(Intent.createChooser(shareIntent, "Sao lưu dữ liệu chuyến đi"))
-                    },
-                    onOpenImportDialog = { showImportJsonDialog = true }
-                )
+                    }
+                }
             }
         }
     }
@@ -368,6 +366,44 @@ fun NotebookScreen(
                 }
             }
         )
+    }
+}
+
+@Composable
+private fun KeepAliveSubTabSlot(
+    isActive: Boolean,
+    content: @Composable () -> Unit
+) {
+    val alpha by animateFloatAsState(
+        targetValue = if (isActive) 1f else 0f,
+        animationSpec = tween(durationMillis = 110),
+        label = "SubTabAlpha"
+    )
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .zIndex(if (isActive) 1f else 0f)
+            .layout { measurable, constraints ->
+                val placeable = measurable.measure(constraints)
+                layout(placeable.width, placeable.height) {
+                    if (isActive || alpha > 0.005f) {
+                        placeable.placeRelative(0, 0)
+                    }
+                }
+            }
+            .graphicsLayer { this.alpha = alpha }
+            .pointerInput(isActive) {
+                if (!isActive) {
+                    awaitPointerEventScope {
+                        while (true) {
+                            val ev = awaitPointerEvent(PointerEventPass.Initial)
+                            ev.changes.forEach { it.consume() }
+                        }
+                    }
+                }
+            }
+    ) {
+        content()
     }
 }
 

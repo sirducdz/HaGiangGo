@@ -1,53 +1,51 @@
-# Design System: Karst Expedition (Hà Giang Go)
+# Design System: Karst Daylight Expedition (Hà Giang Go)
 
-Outdoor high-contrast expedition UI & topographic cockpit design system locked from Google Stitch Mẫu 5 (`Chuyến đi - Bản đồ Địa hình & HUD`).
+Crisp, high-contrast outdoor alpine expedition UI & topographic cockpit design system pairing **Mẫu 5 (`Chuyến đi - Bản đồ Địa hình & HUD`)** layout with **Daylight Clean Light Mode** readability and bundled **`Plus Jakarta Sans`** typography.
 
 ## 1. Visual Theme & Atmosphere
 
-High-contrast outdoor functionalism with ambient topographic depth inspired by the Đồng Văn Karst Plateau. Deep slate-stone surfaces preserve night/dusk vision and OLED battery life during full-day Hà Giang Loop rides while keeping telemetry (speed, elevation, gradient, fuel range, sunset cutoff, and SOS 2G alerts) legible in a single glance.
+Bright, sun-readable alpine instrumentation inspired by AllTrails, Flighty, and high-visibility mountain GPS units. Crisp `#FFFFFF` Bento cards sit over cool `#F2F5F9` / `#F3F6FA` karst limestone surfaces with `1dp` structural hairlines (`#D6E0EB`) so every telemetry metric (speed, altimeter, slope, fuel range, sunset cutoff, and SOS 2G) reads effortlessly in direct mountain sunlight.
 
 ## 2. Color Palette & Roles
 
 ### Primary Foundation
-- **Obsidian Ground (`#0D141A`)**: Base canvas and dark topographic map ground.
-- **Deep Trench (`#080F15`)**: Recessed wells, map label halos, and deepest topographic basin tint.
-- **Karst Sheet (`#151C22`)**: 3-detent sliding cockpit bottom sheet surface.
-- **Karst Card (`#192026`)**: Primary Bento cards, map marker pills, and glassmorphic floating header/navigation base (`#EB192026`).
-- **Basalt High (`#242B31`)**: Segmented tab trays, secondary controls, icon squircles, and elevated pills.
-- **Chiselled Border (`#2B353E` / `#3B4752`)**: `1dp` structural hairline borders replacing heavy drop shadows.
+- **Alpine Ground (`#F2F5F9`)**: Cool daylight canvas background framing crisp white cards.
+- **Karst Sheet (`#F3F6FA`)**: 3-detent sliding cockpit bottom sheet base.
+- **Pure White Card (`#FFFFFF`)**: Primary Bento cards, map marker pills, and active segmented capsules (`#F5FFFFFF` frosted glass for floating header & bottom nav bar).
+- **Muted Slate (`#E8EEF5` / `#DCE5F0`)**: Segmented tab trays, icon squircles, and progress tracks.
+- **Hairline Border (`#D6E0EB` / `#B8C6D6`)**: `1dp` crisp structural borders replacing heavy dark shadows.
 
 ### Accent & Interactive
-- **Campfire Amber (`#F97316`)**: Primary action CTA, active navigation route highlights, main loop highlight, and speed gauge bar.
-- **Warm Peach Highlight (`#FFB690`)**: High-contrast warm numerical emphasis (fuel range, highway shields).
-- **Karst Emerald (`#14533D`) & Karst Mint (`#96D3B7`)**: Live GPS lock beacon, `REC` active status, safe terrain gradient, and topographic elevation profile curve.
-- **Glacier Sky (`#7BD0FF`) & Deep River (`#00A6DF`)**: Altimeter readouts, Nho Quế river lines, live location radar, and weather telemetry.
+- **Campfire Amber (`#F97316`) & Terracotta (`#C2410C`)**: Primary CTA buttons, active navigation highlights, Hà Giang Loop route highlight, and speedometer gauge fill.
+- **Karst Signal Green (`#059669`) & Pine Ink (`#047857`)**: Live GPS lock beacon, `REC` active badge, slope telemetry, and elevation sparkline curve on `#ECFDF5` soft containers.
+- **Glacier Sky (`#0284C7`)**: Altimeter readouts, rivers, and live location radar on `#F0F9FF` soft containers.
 
 ### Typography & Text Hierarchy
-- **Pure Alabaster (`#E6EDF5`)**: Primary titles, place names, and large speedometer figures.
-- **Limestone (`#AAB8C5`)**: Secondary descriptions, subtitles, and units.
-- **Slate Dust (`#7E8E9E`)**: Supporting captions, muted timestamps, and coordinate metadata.
+- **Deep Slate Ink (`#0B1320`)**: Primary titles, place names, and large speedometer figures (`16.8:1` contrast on white).
+- **Slate Body (`#334155`)**: Secondary descriptions, subtitles, and units.
+- **Slate Dust (`#52637A`)**: Supporting captions, muted timestamps, and coordinate metadata.
 
 ### Functional States
-- **SOS Crimson (`#E11D48`) on Deep Wine (`#5C111B`) with Coral Text (`#FFB4AB`)**: `SOS 2G` emergency action, critical fuel depletion, and hazard/gravel warnings.
-- **Mist Amber (`#F59E0B`) on Dusk (`#2D210B`) with Gold Text (`#FCD34D`)**: Sunset fog cutoff warning (`17:15`) and refueling reminders.
+- **SOS Crimson (`#E11D48`) on `#FFF1F2` / solid `#E11D48` white-text map beacon**: `SOS 2G` emergency trigger and critical fuel warnings.
+- **Mist Amber (`#D97706`) on `#FFFBEB` with `#B45309` text**: Sunset fog cutoff (`17:15`) and refueling reminders.
 
 ## 3. Typography Rules
 
-- **Plus Jakarta Sans (`400`, `500`, `600`, `700`, `800`)**: Unified geometric sans-serif bundled offline in `res/font/` with crisp Vietnamese diacritic rendering across vibration-prone mountain rides.
-- **Tabular Numerals (`fontFeatureSettings = "tnum"`)**: Strictly enforced on all live readouts (`metric-huge-mobile` at `38sp/40sp` Bold/ExtraBold for speed & fuel, `20sp`–`24sp` headlines, `14sp` body, and `10sp`–`12sp` uppercase tracking labels).
+- **Plus Jakarta Sans (`400`, `500`, `600`, `700`, `800`)**: Unified geometric sans-serif bundled offline in `res/font/` with crisp Vietnamese diacritics on handlebar mounts.
+- **Tabular Numerals (`fontFeatureSettings = "tnum"`)**: Enforced on all live readouts (`MetricHugeMobileStyle` at `38sp/40sp` ExtraBold for speed & fuel, `20sp`–`24sp` headlines, `13sp`–`15sp` body, and `10sp`–`12sp` uppercase tracking labels).
 
 ## 4. Component Stylings
 
-- **Buttons**: `12dp` rounded rectangles (`rounded-xl`), `44dp`–`52dp` rider-friendly touch height. Primary CTA in Campfire Amber `#F97316` with `#FFFFFF` bold text; secondary instrument action in Basalt `#242B31` with `1dp` `#2B353E` border.
-- **Cards & Bottom Sheets**: `#192026` cards (`16dp` radius) inside `#151C22` 3-detent sheets (`24dp` top radius) with `1dp` `#2B353E` structural borders.
-- **Floating Map Pills & Marker Pins**: Translucent Obsidian `#EB192026` pills with `1dp` `#2B353E` borders; dark-stone map marker badges (`#192026` fill, `#E6EDF5` label, semantic dot/border).
+- **Buttons**: `12dp` rounded rectangles (`rounded-xl`), `42dp`–`52dp` rider touch height. Primary CTA in `#F97316` with `#FFFFFF` bold text; secondary instrument action in `#FFFFFF` with `1dp` `#D6E0EB` border.
+- **Cards & Bottom Sheets**: `#FFFFFF` Bento cards (`14dp`–`16dp` radius) inside `#F3F6FA` 3-detent sheets (`24dp` top radius) with `1dp` `#D6E0EB` structural borders.
+- **Floating Map Pills & Marker Pins**: Frosted daylight glass (`#F5FFFFFF`) pills with `1dp` `#D6E0EB` borders; crisp white map marker pills (`#FFFFFF` fill, `#0B1320` text, colored category dot & border).
 
 ## 5. Layout Principles
 
-- **Spatial Map + Cockpit Stage**: Full-bleed dark topographic `RealMapView` behind `FlightyFloatingHeader`, floating Mist/Sunset Beacon pill, right-edge square `12dp` map controls + `SOS 2G` pill, 3-detent bottom cockpit sheet (`PEEK` / `HALF` / `EXPANDED`), and bottom floating 4-tab pill bar.
-- **Ergonomic Grid**: `4dp` / `8dp` baseline spacing, `16dp` horizontal margins, `10dp`–`12dp` Bento grid gutters.
+- **Spatial Map + Cockpit Stage**: Full-bleed daylight topographic `RealMapView` behind `FlightyFloatingHeader`, floating Mist/Sunset Beacon pill, right-edge square `12dp` map controls + `SOS 2G` pill, 3-detent bottom cockpit sheet (`PEEK` / `HALF` / `EXPANDED`), and bottom floating 4-tab pill bar.
+- **Ergonomic Grid**: `4dp` / `8dp` baseline spacing, `16dp` horizontal margins, `8dp`–`10dp` Bento grid gutters ensuring both primary cockpit buttons remain visible above the floating nav bar in `HALF` detent.
 
 ## 6. Stitch Generation Notes
 
-- **Atmosphere keywords**: Karst Expedition dark topographic HUD, Obsidian `#0D141A` canvas, Karst Slate `#192026` Bento cards, Campfire Amber `#F97316`, Karst Mint `#96D3B7`, Glacier Sky `#7BD0FF`, Plus Jakarta Sans tabular telemetry.
-- **Component prompts**: Full-bleed dark topographic contour map with glowing route curves, frosted obsidian floating status pills, compact 12-column telemetry Bento grid (`km/h`, altimeter `m`, slope `%`, fuel range `km`), SVG mountain elevation sparkline, and 2-button cockpit control row.
+- **Atmosphere keywords**: Karst Daylight Expedition, Crisp `#F2F5F9` Alpine Light Mode, `#FFFFFF` Bento cards with `1dp` `#D6E0EB` borders, Campfire Amber `#F97316`, Signal Green `#059669`, Glacier Sky `#0284C7`, Plus Jakarta Sans tabular telemetry.
+- **Component prompts**: Full-bleed daylight topographic map with high-visibility orange route loop, frosted white floating status pills, compact 12-column telemetry Bento grid (`km/h`, altimeter `m`, slope `%`, fuel range `km`), green elevation sparkline, and visible 2-button cockpit control row above bottom pill navigation.

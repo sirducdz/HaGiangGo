@@ -132,7 +132,7 @@ fun HaGiangLoopMap(
                         center = livePt
                     )
                     drawCircle(
-                        color = AppBackground,
+                        color = SurfaceWhite,
                         radius = 2.dp.toPx(),
                         center = livePt
                     )

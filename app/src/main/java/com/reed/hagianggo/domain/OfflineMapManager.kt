@@ -51,10 +51,23 @@ class OfflineMapManager(context: Context) {
     init {
         configureOsmDroid(appContext)
         refreshStatus()
+        // Pre-parse road geometry (~1,780 points) off the Main Thread at startup
+        scope.launch(Dispatchers.Default) {
+            getDetailedLoopGeoPoints(appContext)
+        }
     }
 
     companion object {
         private const val ONE_YEAR_MS = 365L * 24L * 3600L * 1000L
+
+        @Volatile
+        private var isOsmConfigured: Boolean = false
+
+        @Volatile
+        private var cachedHasInternet: Boolean = true
+
+        @Volatile
+        private var lastInternetCheckMs: Long = 0L
 
         val HA_GIANG_OFFLINE_TILE_SOURCE: OnlineTileSourceBase = XYTileSource(
             "HaGiangOfflineTopo",
@@ -89,8 +102,8 @@ class OfflineMapManager(context: Context) {
                     .putInt("downloaded_tiles", 0)
                     .apply()
             }
-            // Dựng lại các mảnh bản đồ địa hình Offline sang phong cách tối Karst Expedition
-            if (!prefs.getBoolean("karst_dark_topo_v1", false)) {
+            // Làm mới các mảnh bản đồ địa hình Offline sang phong cách sáng tương phản cao
+            if (!prefs.getBoolean("karst_daylight_topo_v1", false)) {
                 try {
                     val tileDir = File(context.filesDir, "osmdroid/tiles")
                     if (tileDir.exists()) {
@@ -98,7 +111,7 @@ class OfflineMapManager(context: Context) {
                     }
                 } catch (_: Exception) {}
                 prefs.edit()
-                    .putBoolean("karst_dark_topo_v1", true)
+                    .putBoolean("karst_daylight_topo_v1", true)
                     .putBoolean("pack_complete", false)
                     .putInt("downloaded_tiles", 0)
                     .apply()
@@ -106,6 +119,7 @@ class OfflineMapManager(context: Context) {
         }
 
         fun configureOsmDroid(context: Context) {
+            if (isOsmConfigured) return
             purgePoisoned403CacheIfNeeded(context.applicationContext)
             val baseDir = File(context.filesDir, "osmdroid").apply { mkdirs() }
             val tileDir = File(baseDir, "tiles").apply { mkdirs() }
@@ -120,19 +134,32 @@ class OfflineMapManager(context: Context) {
                 tileFileSystemCacheTrimBytes = 550L * 1024L * 1024L
                 expirationOverrideDuration = ONE_YEAR_MS
             }
+            isOsmConfigured = true
         }
 
-        fun hasValidatedInternet(context: Context): Boolean {
-            return try {
+        fun hasValidatedInternet(context: Context, forceRefresh: Boolean = false): Boolean {
+            val now = System.currentTimeMillis()
+            if (!forceRefresh && lastInternetCheckMs > 0L && now - lastInternetCheckMs < 4_000L) {
+                return cachedHasInternet
+            }
+            val result = try {
                 val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
                     ?: return false
-                val network = cm.activeNetwork ?: return false
-                val caps = cm.getNetworkCapabilities(network) ?: return false
-                caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
-                    caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+                val network = cm.activeNetwork
+                if (network == null) {
+                    false
+                } else {
+                    val caps = cm.getNetworkCapabilities(network)
+                    caps != null &&
+                        caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+                        caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+                }
             } catch (_: Exception) {
                 false
             }
+            cachedHasInternet = result
+            lastInternetCheckMs = now
+            return result
         }
 
         fun getDetailedLoopGeoPoints(context: Context): List<GeoPoint> {
@@ -433,18 +460,18 @@ class OfflineMapManager(context: Context) {
         fun pxX(nx: Double): Float = (nx * worldScale - originX).toFloat()
         fun pxY(ny: Double): Float = (ny * worldScale - originY).toFloat()
 
-        // 1. Nền địa hình tối Karst Expedition (Obsidian phía Bắc -> Slate thung lũng phía Nam)
+        // 1. Nền địa hình ban ngày sắc nét (Xanh đá vôi phía Bắc -> Xanh thung lũng phía Nam)
         val normTileY = ty.toDouble() / (1 shl zoom).toDouble()
         val bgColor = if (normTileY < 0.4352) {
-            Color.rgb(13, 20, 26) // #0D141A Cao nguyên đá phía Bắc
+            Color.rgb(241, 246, 239) // Cao nguyên đá phía Bắc
         } else {
-            Color.rgb(17, 25, 33) // #111921 Thung lũng phía Nam
+            Color.rgb(246, 248, 244) // Thung lũng phía Nam
         }
         canvas.drawColor(bgColor)
 
         // Lưới tọa độ địa hình siêu mảnh
         val gridPaint = Paint().apply {
-            color = Color.rgb(24, 33, 42)
+            color = Color.rgb(228, 235, 225)
             strokeWidth = 1f
         }
         canvas.drawLine(0f, 0f, 256f, 0f, gridPaint)
@@ -454,7 +481,7 @@ class OfflineMapManager(context: Context) {
         val contourPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
             strokeWidth = if (zoom >= 13) 1.4f else 1.0f
-            color = Color.rgb(38, 49, 60)
+            color = Color.rgb(203, 216, 198)
         }
         val degScalePx = (worldScale / 360.0).toFloat()
         for (c in data.contours) {
@@ -484,7 +511,7 @@ class OfflineMapManager(context: Context) {
             strokeWidth = riverWidth
             strokeCap = Paint.Cap.ROUND
             strokeJoin = Paint.Join.ROUND
-            color = Color.rgb(0, 166, 223) // #00A6DF Deep River Cyan
+            color = Color.rgb(56, 189, 248) // #38BDF8 Sông Nho Quế xanh trong
         }
         for (river in data.rivers) {
             drawPolylineIfVisible(canvas, river, ::pxX, ::pxY, riverPaint)
@@ -502,14 +529,14 @@ class OfflineMapManager(context: Context) {
             strokeWidth = branchStroke + 2.2f
             strokeCap = Paint.Cap.ROUND
             strokeJoin = Paint.Join.ROUND
-            color = Color.rgb(31, 40, 49)
+            color = Color.rgb(203, 213, 225)
         }
         val branchFillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
             strokeWidth = branchStroke
             strokeCap = Paint.Cap.ROUND
             strokeJoin = Paint.Join.ROUND
-            color = Color.rgb(55, 68, 82)
+            color = Color.rgb(255, 255, 255)
         }
         for (branch in data.branches) {
             drawPolylineIfVisible(canvas, branch, ::pxX, ::pxY, branchCasePaint)
@@ -528,24 +555,24 @@ class OfflineMapManager(context: Context) {
             strokeWidth = mainStroke + 2.6f
             strokeCap = Paint.Cap.ROUND
             strokeJoin = Paint.Join.ROUND
-            color = Color.rgb(124, 45, 18) // Viền đất nung đậm nổi bật trên nền tối
+            color = Color.rgb(217, 119, 6) // Viền cam hổ phách chuẩn bản đồ giao thông
         }
         val mainFillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
             strokeWidth = mainStroke
             strokeCap = Paint.Cap.ROUND
             strokeJoin = Paint.Join.ROUND
-            color = Color.rgb(249, 115, 22) // #F97316 Campfire Amber lộ trình đèo
+            color = Color.rgb(254, 240, 138) // Vàng kem Quốc lộ sắc nét
         }
         drawPolylineIfVisible(canvas, data.mainLoop, ::pxX, ::pxY, mainCasePaint)
         drawPolylineIfVisible(canvas, data.mainLoop, ::pxX, ::pxY, mainFillPaint)
 
-        // 6. Nhãn địa danh, Đỉnh đèo & Ký hiệu Quốc lộ (Có viền đá sâu #080F15 chống chìm chữ)
+        // 6. Nhãn địa danh, Đỉnh đèo & Ký hiệu Quốc lộ (Có viền trắng chống chìm chữ)
         val textHaloPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
             strokeWidth = 4.5f
             strokeJoin = Paint.Join.ROUND
-            color = Color.rgb(8, 15, 21)
+            color = Color.WHITE
             textAlign = Paint.Align.CENTER
         }
         val textFillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -569,15 +596,15 @@ class OfflineMapManager(context: Context) {
                 textFillPaint.textSize = txtSize
                 textFillPaint.typeface = typeface
                 textFillPaint.color = when {
-                    lbl.isPeak -> Color.rgb(150, 211, 183)
-                    lbl.text.startsWith("[") -> Color.rgb(255, 182, 144)
-                    lbl.isMajor -> Color.rgb(220, 227, 235)
-                    else -> Color.rgb(148, 163, 184)
+                    lbl.isPeak -> Color.rgb(4, 120, 87)
+                    lbl.text.startsWith("[") -> Color.rgb(194, 65, 12)
+                    lbl.isMajor -> Color.rgb(11, 19, 32)
+                    else -> Color.rgb(51, 65, 85)
                 }
 
                 if (lbl.isMajor) {
                     val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                        color = if (lbl.isPeak) Color.rgb(150, 211, 183) else Color.rgb(249, 115, 22)
+                        color = if (lbl.isPeak) Color.rgb(5, 150, 105) else Color.rgb(234, 88, 12)
                     }
                     canvas.drawCircle(lx, ly, 4.2f, textHaloPaint)
                     canvas.drawCircle(lx, ly, 4.2f, dotPaint)

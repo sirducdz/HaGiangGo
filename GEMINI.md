@@ -40,10 +40,10 @@ Tài liệu này cung cấp toàn bộ ngữ cảnh sản phẩm, kiến trúc m
 
 ## 3. Ngôn Ngữ & Phong Cách Thiết Kế (Design System & UI/UX)
 
-### 3.1. Triết Lý Thẩm Mỹ: **Karst Expedition — Dark Topographic Cockpit (Google Stitch Mẫu 5)**
-Ứng dụng áp dụng hệ thống thiết kế chính thức đã khóa trong [DESIGN.md](DESIGN.md) & đồng bộ với Google Stitch Project `Hà Giang Go`: giao diện tối đá phiến **Obsidian Karst (`#0D141A`)** độ tương phản WCAG AAA kết hợp **Bản đồ Địa hình Tối**, bảng đồng hồ Telemetry **Đồng Hồ Lái Trực Tiếp**, kính mờ đá tối (`SurfaceGlass`) và tiết kiệm pin OLED trong các hành trình dài vùng cao:
-* **Không gian mở (Spatial UI)**: Ưu tiên bản đồ địa hình tối tràn viền, thanh công cụ nổi kính mờ đá tối (`SurfaceGlass`), biển cảnh báo sương mù hạ sơn, tấm kéo trượt đa nấc (`3-Detent Fluid Sheet`) tích hợp buồng lái Telemetry và bố cục lưới **Bento Grid**.
-* **Viền đá sắc nét (Chiselled Stone Borders)**: Sử dụng đường viền `1.dp` (`BorderSubtle` `#2B353E`) thay cho bóng đổ nặng.
+### 3.1. Triết Lý Thẩm Mỹ: **Karst Daylight Expedition — Clean High-Contrast Light Mode + Cockpit HUD (Google Stitch Mẫu 5)**
+Ứng dụng áp dụng hệ thống thiết kế chính thức đã khóa trong [DESIGN.md](DESIGN.md) & đồng bộ với Google Stitch Project `Hà Giang Go`: giữ trọn **bố cục buồng lái Mẫu 5** & font **`Plus Jakarta Sans`** nhưng chuyển sang nền sáng **Alpine Light (`#F2F5F9` / `#FFFFFF`)** độ tương phản cao (`16.8:1`) để dễ đọc tối đa dưới nắng gắt vùng cao nguyên đá:
+* **Không gian mở (Spatial UI)**: Bản đồ địa hình ban ngày tràn viền, thanh công cụ nổi kính mờ sáng (`SurfaceGlass`), biển cảnh báo sương mù hạ sơn, tấm kéo trượt đa nấc (`3-Detent Fluid Sheet`) tích hợp buồng lái Telemetry và bố cục lưới **Bento Grid**.
+* **Viền mảnh sắc nét (Hairline Borders)**: Sử dụng đường viền `1.dp` (`BorderSubtle` `#D6E0EB`) thay cho bóng đổ nặng.
 * **Chống rối mắt (Anti-Clutter & Progressive Disclosure)**:
   * Không nhồi nhét quá nhiều thông tin lên một thẻ.
   * Tự động thích ứng theo ngữ cảnh: Ví dụ ở tab **Sổ tay**, nếu đi 1 mình (*Solo*) thì ẩn hoàn toàn bộ chọn chia tiền nhóm; chỉ khi thêm `≥ 2` thành viên mới mở rộng giao diện **Splitbill**.
@@ -53,21 +53,21 @@ Luôn sử dụng các token màu ngữ nghĩa trong `Color.kt`, **không hardco
 
 | Nhóm | Token màu | Mã Hex | Mục đích sử dụng |
 | :--- | :--- | :--- | :--- |
-| **Bề mặt (Surfaces)** | `AppBackground` | `#0D141A` | Obsidian Ground — nền tổng thể toàn app & nền bản đồ |
-| | `KarstSheetLow` | `#151C22` | Nền tấm kéo trượt 3 nấc & BottomSheet |
-| | `SurfaceWhite` | `#192026` | Karst Card — bề mặt Card, Bento Box, Pill |
-| | `SurfaceGlass` | `#EB192026` | Kính mờ Obsidian 92% cho Header nổi, Nav Bar & nút điều khiển bản đồ |
-| | `SurfaceMuted` | `#242B31` | Basalt High — nền phụ cho Chip, Segmented Tab, Squircle |
-| **Đường viền (Borders)** | `BorderSubtle` | `#2B353E` | Viền mảnh `1.dp` cho Card, Divider, NavBar |
-| | `BorderMedium` | `#3B4752` | Viền Input, thanh kéo Sheet |
-| **Chữ (Typography)** | `TextPrimary` | `#E6EDF5` | Pure Alabaster — tiêu đề & số liệu chính |
-| | `TextSecondary` | `#AAB8C5` | Limestone — nội dung mô tả, đơn vị |
-| | `TextMuted` | `#7E8E9E` | Slate Dust — nhãn phụ, tọa độ |
+| **Bề mặt (Surfaces)** | `AppBackground` | `#F2F5F9` | Alpine Ground — nền tổng thể sáng dịu mắt |
+| | `KarstSheetLow` | `#F3F6FA` | Nền tấm kéo trượt 3 nấc & BottomSheet |
+| | `SurfaceWhite` | `#FFFFFF` | Pure White — bề mặt Card, Bento Box, Pill, Marker |
+| | `SurfaceGlass` | `#F5FFFFFF` | Kính mờ sáng 96% cho Header nổi, Nav Bar & nút điều khiển bản đồ |
+| | `SurfaceMuted` | `#E8EEF5` | Slate-150 — nền phụ cho Chip, Segmented Tab, Squircle |
+| **Đường viền (Borders)** | `BorderSubtle` | `#D6E0EB` | Viền mảnh `1.dp` cho Card, Divider, NavBar |
+| | `BorderMedium` | `#B8C6D6` | Viền Input, thanh kéo Sheet |
+| **Chữ (Typography)** | `TextPrimary` | `#0B1320` | Deep Slate Ink — tiêu đề & số liệu chính |
+| | `TextSecondary` | `#334155` | Slate-700 — nội dung mô tả, đơn vị |
+| | `TextMuted` | `#52637A` | Slate Dust — nhãn phụ, tọa độ |
 | **Điểm nhấn (Accents)** | `ElectricOrange` | `#F97316` | Campfire Amber — nút hành động chính, lộ trình đèo, Tab đang chọn |
-| | `EmeraldGreenText` | `#96D3B7` | Karst Mint — tín hiệu GPS Live, REC, độ dốc, đường biểu đồ độ cao |
-| | `AmberWarning` | `#F59E0B` | Cảnh báo sương mù hạ sơn / Cây xăng |
+| | `EmeraldGreen` / `EmeraldGreenText` | `#059669` / `#047857` | Karst Signal Green — tín hiệu GPS Live, REC, độ dốc, đường biểu đồ độ cao |
+| | `AmberWarning` | `#D97706` | Cảnh báo sương mù hạ sơn / Cây xăng |
 | | `RoseDestructive` | `#E11D48` | Crimson SOS 2G, cảnh báo sạt lở / cạn xăng |
-| | `SkyTelemetry` | `#7BD0FF` | Glacier Sky — Altimeter độ cao, sông Nho Quế & Radar |
+| | `SkyTelemetry` | `#0284C7` | Glacier Sky — Altimeter độ cao, sông Nho Quế & Radar |
 
 ### 3.3. Typography & Vi Tương Tác (`ui/theme/Type.kt` & `ShadcnComponents.kt`)
 * **Font chữ Offline (`PlusJakartaSansFamily`)**: Nhúng 5 file tĩnh `plus_jakarta_sans_*.ttf` (`400`..`800`) trong `res/font/`, tối ưu dấu tiếng Việt sắc nét ngay cả khi điện thoại rung trên xe máy.

@@ -212,7 +212,7 @@ fun FloatingPillNavBar(
                             label = "NavIconScale"
                         )
                         val contentColor by animateColorAsState(
-                            targetValue = if (isSelected) ElectricOrange else TextSecondary,
+                            targetValue = if (isSelected) ElectricOrangeHover else TextSecondary,
                             animationSpec = tween(180),
                             label = "NavContentColor"
                         )
@@ -716,7 +716,7 @@ fun ElevationProfileCard(
                                     }
                                     if (isEndpointOrPeak) {
                                         drawCircle(
-                                            color = AppBackground,
+                                            color = SurfaceWhite,
                                             radius = if (isSel) selOuterRadius else normalOuterRadius,
                                             center = pt
                                         )

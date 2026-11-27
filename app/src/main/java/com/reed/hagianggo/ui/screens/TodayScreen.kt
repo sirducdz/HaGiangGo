@@ -131,13 +131,17 @@ fun TodayScreen(
         orderedDayStops.map { it.place }
     }
 
+    val coarseLat = currentLocation?.first?.let { (it * 1000.0).roundToInt() / 1000.0 }
+    val coarseLng = currentLocation?.second?.let { (it * 1000.0).roundToInt() / 1000.0 }
+
     val dayPacingSummary = remember(
         orderedDayStops,
         config.vehicle,
         dayStartMinutes,
         useCurrentClockForPacer,
         liveClockMinutes,
-        currentLocation,
+        coarseLat,
+        coarseLng,
         isOutsideHaGiang,
         activeStopTimer,
         riderPaceFactor,
@@ -152,8 +156,8 @@ fun TodayScreen(
             skippedPlaceIds = skippedTodayPlaceIds,
             sunsetCutoffMinutes = sunsetMinutes,
             currentClockMinutes = liveClockMinutes,
-            liveGpsLat = currentLocation?.first,
-            liveGpsLng = currentLocation?.second,
+            liveGpsLat = coarseLat,
+            liveGpsLng = coarseLng,
             isOutsideHaGiang = isOutsideHaGiang,
             activeStopTimer = activeStopTimer,
             riderPaceFactor = riderPaceFactor

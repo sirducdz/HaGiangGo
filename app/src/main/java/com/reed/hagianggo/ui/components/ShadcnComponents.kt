@@ -232,7 +232,7 @@ fun <T> ShadcnSegmentedTabs(
             label = "SegmentedSlideOffset"
         )
 
-        // Viên nang đá bazan sáng nổi bật cho tab đang chọn
+        // Viên nang trắng nổi bật cho tab đang chọn trên nền khay xám nhẹ
         Box(
             modifier = Modifier
                 .offset(x = indicatorOffset)
@@ -240,7 +240,7 @@ fun <T> ShadcnSegmentedTabs(
                 .fillMaxHeight()
                 .shadow(1.5.dp, RoundedCornerShape(8.5.dp), ambientColor = SoftAmbientShadow, spotColor = SoftAmbientShadow)
                 .clip(RoundedCornerShape(8.5.dp))
-                .background(SurfaceHover)
+                .background(SurfaceWhite)
                 .border(BorderStroke(0.8.dp, BorderSubtle), RoundedCornerShape(8.5.dp))
         )
 

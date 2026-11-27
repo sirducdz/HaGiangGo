@@ -3,60 +3,60 @@ package com.reed.hagianggo.ui.theme
 import androidx.compose.ui.graphics.Color
 
 // ==========================================
-// Karst Expedition Palette (Google Stitch Mẫu 5)
-// High-contrast Dark Topographic Cockpit & Expedition UI
+// Karst Daylight Expedition Palette (Google Stitch Mẫu 5 Layout + Crisp High-Contrast Light Mode)
+// Tươi sáng, sắc nét, độ tương phản cao ngoài trời vùng cao nguyên đá
 // ==========================================
 
-// Bề mặt & Nền (Karst Stratification)
-val KarstLowest = Color(0xFF080F15)       // Rãnh sâu địa hình & viền halo chữ bản đồ
-val AppBackground = Color(0xFF0D141A)     // Obsidian Ground: Nền tổng thể toàn ứng dụng
-val KarstSheetLow = Color(0xFF151C22)     // Karst Sheet: Nền tấm kéo trượt 3 nấc & BottomSheet
-val SurfaceWhite = Color(0xFF192026)      // Karst Card: Bề mặt Card, Bento Box, Pill chính
+// Bề mặt & Nền (Crisp Alpine Daylight Surfaces)
+val KarstLowest = Color(0xFFE8EEF5)       // Nền rãnh sâu nhạt / nền schematic
+val AppBackground = Color(0xFFF2F5F9)     // Crisp Alpine Background: Làm nổi bật thẻ trắng Pure White
+val KarstSheetLow = Color(0xFFF3F6FA)     // Nền tấm kéo trượt 3 nấc & BottomSheet
+val SurfaceWhite = Color(0xFFFFFFFF)      // Pure White: Bề mặt Card, Bento Box, Pill
 val SurfaceCard = SurfaceWhite
-val SurfaceGlass = Color(0xEB192026)      // Kính mờ Obsidian 92% cho Header & Thanh Nav nổi
-val SurfaceMuted = Color(0xFF242B31)      // Basalt High: Khay Segmented Tab, Box phụ, Squircle
-val SurfaceHover = Color(0xFF2F363C)      // Đá bazan sáng: Trạng thái nhấn, viên nang tab chọn
-val SoftShadowColor = Color(0x8A000000)   // Bóng đổ sâu cho lớp nổi trên bản đồ tối
-val SoftAmbientShadow = Color(0x66000000) // Bóng khuếch tán nhẹ cho Header/Nav Pill
+val SurfaceGlass = Color(0xF5FFFFFF)      // Kính mờ sáng 96% cho Header & Thanh Nav nổi
+val SurfaceMuted = Color(0xFFE8EEF5)      // Khay Segmented Tab, Squircle, Box phụ
+val SurfaceHover = Color(0xFFDCE5F0)      // Track thanh tiến độ, trạng thái nhấn, badge phụ
+val SoftShadowColor = Color(0x1F0F172A)   // Bóng đổ mềm tự nhiên
+val SoftAmbientShadow = Color(0x140F172A) // Bóng khuếch tán nhẹ cho Header/Nav Pill
 
-// Đường viền cấu trúc 1dp (Chiselled Stone Borders)
-val BorderSubtle = Color(0xFF2B353E)      // Viền mảnh 1dp chuẩn cho Card, Divider, NavBar
-val BorderHairline = Color(0xFF263038)    // Viền siêu mảnh cho thẻ lồng nhau
-val BorderMedium = Color(0xFF3B4752)      // Viền Input, thanh kéo Sheet, nút phụ
+// Đường viền cấu trúc 1dp (Crisp Hairline Borders)
+val BorderSubtle = Color(0xFFD6E0EB)      // Viền mảnh 1dp chuẩn cho Card, Divider, NavBar
+val BorderHairline = Color(0xFFE2E8F0)    // Viền siêu mảnh dịu mắt cho thẻ lồng nhau
+val BorderMedium = Color(0xFFB8C6D6)      // Viền Input, thanh kéo Sheet, nút phụ
 val BorderFocus  = Color(0xFFF97316)      // Campfire Amber: Viền khi focus
 
-// Typography Tương Phản Cao (WCAG AAA trên nền đá tối)
-val TextPrimary   = Color(0xFFE6EDF5)     // Pure Alabaster: Tiêu đề & số liệu chính
-val TextSecondary = Color(0xFFAAB8C5)     // Limestone: Nội dung phụ, mô tả
-val TextMuted     = Color(0xFF7E8E9E)     // Slate Dust: Nhãn phụ, timestamp, đơn vị đo
-val TextSubtle    = Color(0xFF5C6B7A)     // Placeholder & icon thụ động
+// Typography Tương Phản Cao (WCAG AAA trên nền sáng)
+val TextPrimary   = Color(0xFF0B1320)     // Deep Slate Ink: Tiêu đề & số liệu chính sắc nét
+val TextSecondary = Color(0xFF334155)     // Slate-700: Nội dung phụ, mô tả
+val TextMuted     = Color(0xFF52637A)     // Slate Dust: Nhãn phụ, timestamp, đơn vị đo
+val TextSubtle    = Color(0xFF7C8EA3)     // Placeholder & icon thụ động
 
 // ==========================================
 // Điểm Nhấn Chiến Thuật (Expedition Accents)
 // ==========================================
 val ElectricOrange = Color(0xFFF97316)        // Campfire Amber (Primary CTA & Tuyến chính)
-val ElectricOrangeHover = Color(0xFFFFB690)   // Warm Peach Highlight (Độ tương phản cao trên nền tối)
-val ElectricOrangeSoft = Color(0xFF2E1B11)    // Nền cam đất đậm
-val ElectricOrangeBorder = Color(0xFF9A3412)
+val ElectricOrangeHover = Color(0xFFC2410C)   // Deep Terracotta Orange (Đậm nét trên nền sáng)
+val ElectricOrangeSoft = Color(0xFFFFF4EC)    // Nền pastel cam ấm
+val ElectricOrangeBorder = Color(0xFFFDBA74)
 
-val EmeraldGreen = Color(0xFF34D399)          // Karst Signal Green (GPS Lock / REC Active)
-val EmeraldGreenSoft = Color(0xFF14533D)      // Karst Emerald Container
-val EmeraldGreenBorder = Color(0xFF1E6B52)
-val EmeraldGreenText = Color(0xFF96D3B7)      // Karst Mint (Chữ & đường biểu đồ trên nền tối)
+val EmeraldGreen = Color(0xFF059669)          // Karst Signal Green (GPS Lock / REC Active / Biểu đồ)
+val EmeraldGreenSoft = Color(0xFFECFDF5)      // Nền pastel xanh ngọc
+val EmeraldGreenBorder = Color(0xFF6EE7B7)
+val EmeraldGreenText = Color(0xFF047857)      // Pine Green (Đậm rõ trên nền trắng)
 
-val AmberWarning = Color(0xFFF59E0B)          // Hổ phách cảnh báo đèo tối 17:15 / Cây xăng
-val AmberWarningSoft = Color(0xFF2D210B)
-val AmberWarningBorder = Color(0xFF92400E)
-val AmberWarningText = Color(0xFFFCD34D)
+val AmberWarning = Color(0xFFD97706)          // Hổ phách cảnh báo đèo tối 17:15 / Cây xăng
+val AmberWarningSoft = Color(0xFFFFFBEB)
+val AmberWarningBorder = Color(0xFFFCD34D)
+val AmberWarningText = Color(0xFFB45309)
 
 val RoseDestructive = Color(0xFFE11D48)       // Crimson SOS 2G / Cảnh báo nguy hiểm / Xóa
-val RoseDestructiveSoft = Color(0xFF5C111B)
-val RoseDestructiveBorder = Color(0xFF9F1239)
-val RoseDestructiveText = Color(0xFFFFB4AB)
+val RoseDestructiveSoft = Color(0xFFFFF1F2)
+val RoseDestructiveBorder = Color(0xFFFDA4AF)
+val RoseDestructiveText = Color(0xFFBE123C)
 
-val SkyTelemetry = Color(0xFF7BD0FF)          // Glacier Sky (Độ cao Altimeter, sông, Telemetry)
-val SkyTelemetrySoft = Color(0xFF0C2D3E)
-val SkyTelemetryBorder = Color(0xFF00A6DF)
+val SkyTelemetry = Color(0xFF0284C7)          // Glacier Sky (Độ cao Altimeter, sông, Telemetry)
+val SkyTelemetrySoft = Color(0xFFF0F9FF)
+val SkyTelemetryBorder = Color(0xFF7DD3FC)
 
 // ==========================================
 // Tương thích ngược với các tên cũ

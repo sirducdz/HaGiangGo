@@ -148,22 +148,7 @@ private fun placesOverlayKey(places: List<Place>): String =
     places.joinToString(";") { "${it.id}:${it.lat}:${it.lng}:${it.name}:${it.category.code}" }
 
 private fun markerCacheKey(place: Place): String =
-    "karst1|${place.id}|${place.name}|${place.category.code}"
-
-// Bộ lọc màu đảo sắc giữ tông (Hue-Preserving Dark Karst Filter) cho lớp OSM / OpenTopo Online:
-// Biến nền trắng sáng thành đá phiến tối (#141A21), giữ nguyên sông màu xanh lam & rừng màu xanh thông.
-private val KARST_DARK_MAP_COLOR_FILTER by lazy {
-    ColorMatrixColorFilter(
-        ColorMatrix(
-            floatArrayOf(
-                 0.333f, -0.667f, -0.667f, 0f, 258f,
-                -0.667f,  0.333f, -0.667f, 0f, 265f,
-                -0.667f, -0.667f,  0.333f, 0f, 272f,
-                 0f,      0f,      0f,     1f, 0f
-            )
-        )
-    )
-}
+    "daylight1|${place.id}|${place.name}|${place.category.code}"
 
 private fun offsetLatForSheet(
     baseLat: Double,
@@ -302,8 +287,17 @@ fun RealMapView(
     }
 
     // Biến ghi nhớ danh sách places đã add vào overlays (gồm cả lat/lng) để tự động cập nhật ghim khi đổi tọa độ
+    val currentPlacesKey = remember(places) { placesOverlayKey(places) }
     var lastPlacesKey by remember { mutableStateOf("") }
+    var lastMapRenderSig by remember { mutableIntStateOf(0) }
     var loopRouteRef by remember { mutableStateOf<Polyline?>(null) }
+
+    // Pre-render marker pill bitmaps on background thread to prevent UI jank
+    LaunchedEffect(places) {
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            places.forEach { getPlaceCachedDrawable(context, it) }
+        }
+    }
     var navPassedPolylineRef by remember { mutableStateOf<Polyline?>(null) }
     var navRemainingCasingRef by remember { mutableStateOf<Polyline?>(null) }
     var navRemainingPolylineRef by remember { mutableStateOf<Polyline?>(null) }
@@ -494,17 +488,15 @@ fun RealMapView(
                     mapViewInstance = this
                     onUserMapDrag = { latestOnUserPan?.invoke() }
                     setLayerType(View.LAYER_TYPE_HARDWARE, null)
-                    setBackgroundColor(android.graphics.Color.parseColor("#0D141A"))
-                    overlayManager.tilesOverlay.loadingBackgroundColor = android.graphics.Color.parseColor("#0D141A")
-                    overlayManager.tilesOverlay.loadingLineColor = android.graphics.Color.parseColor("#192026")
+                    setBackgroundColor(android.graphics.Color.parseColor("#EEF3F8"))
+                    overlayManager.tilesOverlay.loadingBackgroundColor = android.graphics.Color.parseColor("#EEF3F8")
+                    overlayManager.tilesOverlay.loadingLineColor = android.graphics.Color.parseColor("#DCE5F0")
                     val initialTileSource = when (effectiveLayerStyle) {
                         MapLayerStyle.STANDARD_OSM -> TileSourceFactory.MAPNIK
                         MapLayerStyle.OPEN_TOPO -> TileSourceFactory.OpenTopo
                         MapLayerStyle.OFFLINE_TOPO -> OfflineMapManager.HA_GIANG_OFFLINE_TILE_SOURCE
                     }
-                    overlayManager.tilesOverlay.setColorFilter(
-                        if (effectiveLayerStyle == MapLayerStyle.OFFLINE_TOPO) null else KARST_DARK_MAP_COLOR_FILTER
-                    )
+                    overlayManager.tilesOverlay.setColorFilter(null)
                     val shouldUseData = effectiveLayerStyle != MapLayerStyle.OFFLINE_TOPO && OfflineMapManager.hasValidatedInternet(ctx)
                     setUseDataConnection(shouldUseData)
                     setTileSource(initialTileSource)
@@ -528,16 +520,16 @@ fun RealMapView(
                     controller.setCenter(initialCenter)
 
                     // Khởi tạo overlays lần đầu
-                    val currentKey = placesOverlayKey(places)
+                    val currentKey = currentPlacesKey
                     lastPlacesKey = currentKey
 
                     overlays.clear()
 
-                    // 0. Đường dẫn vòng cung Hà Giang Loop thực tế (Xanh Karst Mint phát sáng trên nền bản đồ tối)
+                    // 0. Đường dẫn vòng cung Hà Giang Loop thực tế (Campfire Amber nổi bật trên bản đồ ban ngày)
                     val loopLine = Polyline().apply {
                         infoWindow = null
-                        outlinePaint.color = android.graphics.Color.argb(195, 150, 211, 183)
-                        outlinePaint.strokeWidth = 7.5f
+                        outlinePaint.color = android.graphics.Color.argb(190, 234, 88, 12)
+                        outlinePaint.strokeWidth = 7.0f
                         outlinePaint.style = Paint.Style.STROKE
                         outlinePaint.strokeCap = Paint.Cap.ROUND
                         outlinePaint.strokeJoin = Paint.Join.ROUND
@@ -547,10 +539,10 @@ fun RealMapView(
                     loopRouteRef = loopLine
                     overlays.add(loopLine)
 
-                    // 0B. Tuyến Dẫn đường đã đi qua (xám đá) & đoạn còn lại (viền đá sâu + lõi Glacier Sky nổi bật)
+                    // 0B. Tuyến Dẫn đường đã đi qua (xám nhạt) & đoạn còn lại (viền trắng + lõi Glacier Sky)
                     val navPassedLine = Polyline().apply {
                         infoWindow = null
-                        outlinePaint.color = android.graphics.Color.parseColor("#5C6B7A")
+                        outlinePaint.color = android.graphics.Color.parseColor("#94A3B8")
                         outlinePaint.strokeWidth = 8f
                         outlinePaint.style = Paint.Style.STROKE
                         outlinePaint.strokeCap = Paint.Cap.ROUND
@@ -563,7 +555,7 @@ fun RealMapView(
 
                     val navRemainingCasing = Polyline().apply {
                         infoWindow = null
-                        outlinePaint.color = android.graphics.Color.argb(230, 8, 15, 21)
+                        outlinePaint.color = android.graphics.Color.argb(240, 255, 255, 255)
                         outlinePaint.strokeWidth = 17f
                         outlinePaint.style = Paint.Style.STROKE
                         outlinePaint.strokeCap = Paint.Cap.ROUND
@@ -576,7 +568,7 @@ fun RealMapView(
 
                     val navRemainingLine = Polyline().apply {
                         infoWindow = null
-                        outlinePaint.color = android.graphics.Color.parseColor("#7BD0FF")
+                        outlinePaint.color = android.graphics.Color.parseColor("#0284C7")
                         outlinePaint.strokeWidth = 10.5f
                         outlinePaint.style = Paint.Style.STROKE
                         outlinePaint.strokeCap = Paint.Cap.ROUND
@@ -663,22 +655,20 @@ fun RealMapView(
                     mapView.setTileSource(targetTileSource)
                     mapView.invalidate()
                 }
-                mapView.overlayManager.tilesOverlay.setColorFilter(
-                    if (effectiveLayerStyle == MapLayerStyle.OFFLINE_TOPO) null else KARST_DARK_MAP_COLOR_FILTER
-                )
+                mapView.overlayManager.tilesOverlay.setColorFilter(null)
 
                 // Làm dịu tuyến nền Hà Giang Loop khi đang vẽ tuyến dẫn đường chính
                 loopRouteRef?.let { loop ->
                     loop.outlinePaint.color = if (activeNavigation != null) {
-                        android.graphics.Color.argb(75, 150, 211, 183)
+                        android.graphics.Color.argb(70, 234, 88, 12)
                     } else {
-                        android.graphics.Color.argb(195, 150, 211, 183)
+                        android.graphics.Color.argb(190, 234, 88, 12)
                     }
-                    loop.outlinePaint.strokeWidth = if (activeNavigation != null) 4.5f else 7.5f
+                    loop.outlinePaint.strokeWidth = if (activeNavigation != null) 4.5f else 7.0f
                 }
 
                 // Cập nhật danh sách place markers khi danh sách hoặc tọa độ thay đổi
-                val currentKey = placesOverlayKey(places)
+                val currentKey = currentPlacesKey
                 if (currentKey != lastPlacesKey) {
                     lastPlacesKey = currentKey
 
@@ -731,9 +721,9 @@ fun RealMapView(
                     }
                     navRemainingPolylineRef?.apply {
                         outlinePaint.color = if (route.source == RouteSource.OFFLINE_LOOP_GRAPH) {
-                            android.graphics.Color.parseColor("#F97316")
+                            android.graphics.Color.parseColor("#EA580C")
                         } else {
-                            android.graphics.Color.parseColor("#7BD0FF")
+                            android.graphics.Color.parseColor("#0284C7")
                         }
                         setPoints(remainingGeo)
                         isVisible = remainingGeo.size >= 2
@@ -811,7 +801,22 @@ fun RealMapView(
                     }
                 }
 
-                mapView.invalidate()
+                // Only trigger MapView redraw when map-affecting state changed (avoids sheet drag redraw churn)
+                val renderSig = java.util.Objects.hash(
+                    effectiveLayerStyle,
+                    shouldUseData,
+                    currentPlacesKey,
+                    activeNavigation,
+                    currentLat,
+                    currentLng,
+                    isGpsEnabled,
+                    smoothedBearingDeg.toInt(),
+                    trackPoints.size
+                )
+                if (renderSig != lastMapRenderSig) {
+                    lastMapRenderSig = renderSig
+                    mapView.invalidate()
+                }
             }
         )
 
@@ -825,14 +830,14 @@ fun RealMapView(
                 horizontalAlignment = Alignment.End,
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                // Nút Cứu hộ Đèo núi SOS 2G nổi bật
+                // Nút Cứu hộ Đèo núi SOS 2G nổi bật ban ngày
                 if (onOpenSos != null) {
                     Box(
                         modifier = Modifier
                             .height(38.dp)
                             .shadow(10.dp, RoundedCornerShape(12.dp), ambientColor = SoftShadowColor, spotColor = SoftShadowColor)
                             .clip(RoundedCornerShape(12.dp))
-                            .background(RoseDestructiveSoft)
+                            .background(RoseDestructive)
                             .border(BorderStroke(1.dp, RoseDestructiveBorder), RoundedCornerShape(12.dp))
                             .springClickable(onClick = onOpenSos)
                             .padding(horizontal = 10.dp),
@@ -845,13 +850,13 @@ fun RealMapView(
                             Icon(
                                 Icons.Default.Emergency,
                                 contentDescription = "Cứu hộ SOS 2G",
-                                tint = RoseDestructiveText,
+                                tint = Color.White,
                                 modifier = Modifier.size(16.dp)
                             )
                             Text(
                                 text = "SOS 2G",
                                 style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.ExtraBold),
-                                color = RoseDestructiveText
+                                color = Color.White
                             )
                         }
                     }
@@ -1239,6 +1244,7 @@ fun RealMapView(
     }
 }
 
+@Synchronized
 private fun getPlaceCachedDrawable(context: Context, place: Place): BitmapDrawable {
     val cacheKey = markerCacheKey(place)
     return markerDrawableCache[cacheKey] ?: run {
@@ -1281,7 +1287,7 @@ private fun createLabeledPinBitmap(place: Place): Bitmap {
     val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textSize = 26f
         typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-        color = android.graphics.Color.parseColor("#E6EDF5") // Alabaster Light on Dark Stone
+        color = android.graphics.Color.parseColor("#0B1320") // Deep Slate Ink on White Pill
     }
 
     val textWidth = textPaint.measureText(text)
@@ -1301,16 +1307,16 @@ private fun createLabeledPinBitmap(place: Place): Bitmap {
     val canvas = Canvas(bitmap)
 
     val colorInt = when (category) {
-        PlaceCategory.FUEL -> android.graphics.Color.parseColor("#FBBF24") // Fuel Gold
-        PlaceCategory.MECHANIC_SOS -> android.graphics.Color.parseColor("#FB7185") // SOS Coral Red
-        PlaceCategory.CHECKIN_VIEW -> android.graphics.Color.parseColor("#96D3B7") // Karst Mint
-        PlaceCategory.EAT -> android.graphics.Color.parseColor("#F97316") // Campfire Amber
-        PlaceCategory.CAFE_REST -> android.graphics.Color.parseColor("#F59E0B") // Amber
-        PlaceCategory.HOMESTAY -> android.graphics.Color.parseColor("#7BD0FF") // Glacier Sky
+        PlaceCategory.FUEL -> android.graphics.Color.parseColor("#D97706") // Fuel Gold
+        PlaceCategory.MECHANIC_SOS -> android.graphics.Color.parseColor("#E11D48") // SOS Crimson
+        PlaceCategory.CHECKIN_VIEW -> android.graphics.Color.parseColor("#059669") // Emerald Green
+        PlaceCategory.EAT -> android.graphics.Color.parseColor("#EA580C") // Campfire Amber
+        PlaceCategory.CAFE_REST -> android.graphics.Color.parseColor("#D97706") // Amber
+        PlaceCategory.HOMESTAY -> android.graphics.Color.parseColor("#0284C7") // Glacier Sky
     }
 
     val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = android.graphics.Color.parseColor("#192026") // Karst Card Dark Stone
+        color = android.graphics.Color.WHITE // Crisp White Daylight Marker Pill
         style = Paint.Style.FILL
     }
     val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -1346,7 +1352,7 @@ private fun createLabeledPinBitmap(place: Place): Bitmap {
     }
     canvas.drawCircle(dotCenterX, dotCenterY, dotRadius, dotPaint)
     val innerWhitePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = android.graphics.Color.parseColor("#0D141A")
+        color = android.graphics.Color.WHITE
     }
     canvas.drawCircle(dotCenterX, dotCenterY, 3f, innerWhitePaint)
 

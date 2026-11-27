@@ -11,18 +11,18 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 
-// Giao diện Tối Karst Expedition (mặc định theo thiết kế Google Stitch Mẫu 5)
-private val DarkColorScheme = darkColorScheme(
+// Giao diện Sáng Sắc Nét (Karst Daylight Expedition — mặc định dễ đọc ngoài nắng)
+private val LightColorScheme = lightColorScheme(
     primary = ElectricOrange,
     onPrimary = Color.White,
     primaryContainer = ElectricOrangeSoft,
     onPrimaryContainer = ElectricOrangeHover,
-    secondary = EmeraldGreenText,
-    onSecondary = Color(0xFF003827),
+    secondary = EmeraldGreen,
+    onSecondary = Color.White,
     secondaryContainer = EmeraldGreenSoft,
     onSecondaryContainer = EmeraldGreenText,
     tertiary = SkyTelemetry,
-    onTertiary = Color(0xFF00354A),
+    onTertiary = Color.White,
     tertiaryContainer = SkyTelemetrySoft,
     onTertiaryContainer = SkyTelemetry,
     background = AppBackground,
@@ -39,28 +39,28 @@ private val DarkColorScheme = darkColorScheme(
     onErrorContainer = RoseDestructiveText
 )
 
-private val LightColorScheme = lightColorScheme(
+private val DarkColorScheme = darkColorScheme(
     primary = ElectricOrange,
     onPrimary = Color.White,
-    primaryContainer = ElectricOrangeSoft,
-    onPrimaryContainer = ElectricOrangeHover,
+    primaryContainer = Zinc800,
+    onPrimaryContainer = ElectricOrange,
     secondary = EmeraldGreen,
-    onSecondary = Color.White,
-    background = AppBackground,
-    onBackground = TextPrimary,
-    surface = SurfaceWhite,
-    onSurface = TextPrimary,
-    surfaceVariant = SurfaceMuted,
-    onSurfaceVariant = TextSecondary,
-    outline = BorderSubtle,
-    outlineVariant = BorderMedium,
+    onSecondary = Zinc950,
+    background = Zinc950,
+    onBackground = Zinc100,
+    surface = Zinc900,
+    onSurface = Zinc100,
+    surfaceVariant = Zinc800,
+    onSurfaceVariant = Zinc400,
+    outline = Zinc800,
+    outlineVariant = Zinc700,
     error = RoseDestructive,
     onError = Color.White
 )
 
 @Composable
 fun HaGiangGoTheme(
-    darkTheme: Boolean = true,
+    darkTheme: Boolean = false,
     content: @Composable () -> Unit
 ) {
     val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme
