@@ -1,6 +1,8 @@
 package com.reed.hagianggo.ui.screens
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -12,6 +14,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -42,6 +45,7 @@ import com.reed.hagianggo.ui.MainViewModel
 import com.reed.hagianggo.ui.components.*
 import com.reed.hagianggo.ui.theme.*
 import java.util.Locale
+import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -60,9 +64,9 @@ fun NearbyScreen(
     var filterRainShelterOnly by remember { mutableStateOf(false) }
     var filterBookmarkedOnly by remember { mutableStateOf(false) }
 
-    // Tọa độ tham chiếu để tính cự ly: ưu tiên GPS thực -> tâm Zone -> Cột mốc Km0 TP. Hà Giang
-    val refLat = currentLocation?.first ?: activeZone?.centerLat ?: 22.827330
-    val refLng = currentLocation?.second ?: activeZone?.centerLng ?: 104.984169
+    // Tọa độ tham chiếu để tính cự ly (~50m quantized chống nhiễu GPS đứng yên): GPS thực -> tâm Zone -> Km0
+    val refLat = (currentLocation?.first ?: activeZone?.centerLat ?: 22.827330).let { (it * 2000.0).roundToInt() / 2000.0 }
+    val refLng = (currentLocation?.second ?: activeZone?.centerLng ?: 104.984169).let { (it * 2000.0).roundToInt() / 2000.0 }
 
     val placesWithDistance = remember(
         places,
@@ -101,6 +105,13 @@ fun NearbyScreen(
 
     val topClearance = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 58.dp
     val bottomClearance = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 92.dp
+    val filterKey = remember(selectedCategoryFilter, filterRainShelterOnly, filterBookmarkedOnly, searchQuery) {
+        "${selectedCategoryFilter?.name}|$filterRainShelterOnly|$filterBookmarkedOnly|${searchQuery.trim()}"
+    }
+    var hasRenderedInitialFilter by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        hasRenderedInitialFilter = true
+    }
 
     Box(
         modifier = modifier
@@ -303,81 +314,92 @@ fun NearbyScreen(
                 }
             }
 
-            // 4. Animated Places List
-            if (placesWithDistance.isEmpty()) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = 32.dp, vertical = 48.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Box(
-                            modifier = Modifier
-                                .size(56.dp)
-                                .clip(CircleShape)
-                                .background(SurfaceMuted),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                Icons.Default.SearchOff,
-                                contentDescription = null,
-                                tint = TextMuted,
-                                modifier = Modifier.size(26.dp)
-                            )
-                        }
-                        Spacer(modifier = Modifier.height(12.dp))
-                        Text(
-                            text = "Không tìm thấy địa điểm phù hợp",
-                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                            color = TextPrimary
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = "Hãy thử đổi từ khóa hoặc chạm vào bộ lọc 'Tất cả' ở trên nhé!",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = TextMuted,
-                            textAlign = TextAlign.Center
+            // 4. Filtered Places List (fresh per-filter scroll state + clean alpha settle, zero ghost card overlap)
+            key(filterKey) {
+                val filterAlpha = remember { Animatable(if (hasRenderedInitialFilter) 0.65f else 1f) }
+                LaunchedEffect(Unit) {
+                    if (filterAlpha.value < 1f) {
+                        filterAlpha.animateTo(
+                            targetValue = 1f,
+                            animationSpec = tween(durationMillis = 100, easing = FastOutSlowInEasing)
                         )
                     }
                 }
-            } else {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(
-                        start = 16.dp,
-                        top = 6.dp,
-                        end = 16.dp,
-                        bottom = bottomClearance + 64.dp
-                    ),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .graphicsLayer { alpha = filterAlpha.value }
                 ) {
-                    items(placesWithDistance, key = { it.first.id }) { (place, distanceInfo) ->
-                        val (distKm, travelMin) = distanceInfo
-                        NearbyPlaceCard(
-                            place = place,
-                            distanceKm = distKm,
-                            travelMin = travelMin,
-                            vehicle = tripConfig.vehicle,
-                            onNavigate = {
-                                viewModel.requestNavigationTo(place)
-                            },
-                            onOpenGoogleMaps = {
-                                LocationMath.openNavigationIntent(context, place.latitude, place.longitude, place.name)
-                            },
-                            onCall = {
-                                LocationMath.openDialerIntent(context, place.phoneNumber)
-                            },
-                            onToggleBookmark = { viewModel.toggleBookmark(place.id) },
-                            modifier = Modifier.animateItem(
-                                fadeInSpec = tween(220),
-                                fadeOutSpec = tween(160),
-                                placementSpec = spring(
-                                    dampingRatio = 0.82f,
-                                    stiffness = 380f
+                    if (placesWithDistance.isEmpty()) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(horizontal = 32.dp, vertical = 48.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(56.dp)
+                                        .clip(CircleShape)
+                                        .background(SurfaceMuted),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        Icons.Default.SearchOff,
+                                        contentDescription = null,
+                                        tint = TextMuted,
+                                        modifier = Modifier.size(26.dp)
+                                    )
+                                }
+                                Spacer(modifier = Modifier.height(12.dp))
+                                Text(
+                                    text = "Không tìm thấy địa điểm phù hợp",
+                                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                    color = TextPrimary
                                 )
-                            )
-                        )
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Text(
+                                    text = "Hãy thử đổi từ khóa hoặc chạm vào bộ lọc 'Tất cả' ở trên nhé!",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = TextMuted,
+                                    textAlign = TextAlign.Center
+                                )
+                            }
+                        }
+                    } else {
+                        val listState = rememberLazyListState()
+                        LazyColumn(
+                            state = listState,
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(
+                                start = 16.dp,
+                                top = 6.dp,
+                                end = 16.dp,
+                                bottom = bottomClearance + 64.dp
+                            ),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            items(placesWithDistance, key = { it.first.id }) { (place, distanceInfo) ->
+                                val (distKm, travelMin) = distanceInfo
+                                NearbyPlaceCard(
+                                    place = place,
+                                    distanceKm = distKm,
+                                    travelMin = travelMin,
+                                    vehicle = tripConfig.vehicle,
+                                    onNavigate = {
+                                        viewModel.requestNavigationTo(place)
+                                    },
+                                    onOpenGoogleMaps = {
+                                        LocationMath.openNavigationIntent(context, place.latitude, place.longitude, place.name)
+                                    },
+                                    onCall = {
+                                        LocationMath.openDialerIntent(context, place.phoneNumber)
+                                    },
+                                    onToggleBookmark = { viewModel.toggleBookmark(place.id) }
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -459,7 +481,7 @@ private fun NearbyFilterChip(
         shape = CircleShape,
         color = bgColor,
         border = BorderStroke(0.8.dp, borderColor),
-        shadowElevation = if (isSelected) 1.dp else 0.dp
+        shadowElevation = 0.dp
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
@@ -515,6 +537,7 @@ fun NearbyPlaceCard(
         shape = RoundedCornerShape(18.dp),
         backgroundColor = SurfaceWhite,
         borderColor = BorderHairline,
+        shadowElevation = 0.dp,
         onClick = { expanded = !expanded }
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
